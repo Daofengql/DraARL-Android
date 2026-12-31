@@ -13,11 +13,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
-data class AprsLiveFilter(
-    val latitude: Double,
-    val longitude: Double,
-    val radiusKilometers: Int
-) {
+data class AprsLiveFilter(val latitude: Double, val longitude: Double, val radiusKilometers: Int) {
     init {
         require(latitude.isFinite() && latitude in -90.0..90.0) { "过滤中心纬度超出范围" }
         require(longitude.isFinite() && longitude in -180.0..180.0) { "过滤中心经度超出范围" }
@@ -75,16 +71,11 @@ fun parseAprsLivePacket(rawPacket: String, receivedAtMillis: Long = System.curre
     }.getOrNull()
 
 internal fun interface AprsPacketStream {
-    suspend fun stream(
-        config: AprsConfig,
-        filter: AprsLiveFilter,
-        onPacket: suspend (String) -> Unit
-    )
+    suspend fun stream(config: AprsConfig, filter: AprsLiveFilter, onPacket: suspend (String) -> Unit)
 }
 
-internal class AprsIsStreamClient(
-    private val socketFactory: () -> Socket = ::Socket
-) : AprsPacketStream {
+internal class AprsIsStreamClient(private val socketFactory: () -> Socket = ::Socket) : AprsPacketStream {
+    @Suppress("InjectDispatcher") // Socket streaming requires blocking IO dispatcher.
     override suspend fun stream(
         config: AprsConfig,
         filter: AprsLiveFilter,

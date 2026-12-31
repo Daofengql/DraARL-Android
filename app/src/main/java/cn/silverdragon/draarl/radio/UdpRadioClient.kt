@@ -10,12 +10,12 @@ import cn.silverdragon.draarl.data.formatRadioIdentity
 import cn.silverdragon.draarl.protocol.DraarlProtocol
 import java.io.ByteArrayOutputStream
 import java.util.UUID
-import java.util.concurrent.Executors
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.Executors
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 data class RadioConnectionConfig(
     val accessPoint: AccessPoint,
@@ -64,7 +64,11 @@ class UdpRadioClient internal constructor(
         Thread(runnable, "draarl-udp-connect")
     }
     private val recordingExecutor = ThreadPoolExecutor(
-        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(4),
+        1,
+        1,
+        0L,
+        TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(4),
         { runnable -> Thread(runnable, "draarl-recording-cache") }
     )
     private val recordingDrops = AtomicLong()
@@ -881,6 +885,7 @@ class UdpRadioClient internal constructor(
                     completeIncomingVoiceAsync(action.voice)
                     completed = true
                 }
+
                 is IncomingVoiceAction.Play -> playIncomingVoice(action, currentGeneration)
             }
         }
@@ -1042,8 +1047,7 @@ class UdpRadioClient internal constructor(
         }
     }
 
-    private fun finishAllIncomingVoices() =
-        incomingVoiceAssembler.finishAll().forEach(::completeIncomingVoiceAsync)
+    private fun finishAllIncomingVoices() = incomingVoiceAssembler.finishAll().forEach(::completeIncomingVoiceAsync)
 
     private fun completeIncomingVoiceAsync(voice: CompletedIncomingVoice) {
         audioEngine.playback.endStream(voice.key.playbackKey)
@@ -1104,7 +1108,11 @@ class UdpRadioClient internal constructor(
         }.getOrDefault("")
         val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000L
         recordingWriteMaxMs.accumulateAndGet(elapsedMs, ::maxOf)
-        if (elapsedMs >= 100) System.err.println("DraARL recording cache write: ${elapsedMs}ms on ${Thread.currentThread().name}")
+        if (elapsedMs >= SLOW_RECORDING_WRITE_MS) {
+            System.err.println(
+                "DraARL recording cache write: ${elapsedMs}ms on ${Thread.currentThread().name}"
+            )
+        }
         return key
     }
 
@@ -1140,5 +1148,6 @@ class UdpRadioClient internal constructor(
         private const val MIN_TRANSMIT_TIMEOUT_SECONDS = 10
         private const val DEFAULT_TRANSMIT_TIMEOUT_SECONDS = 120
         private const val MAX_TRANSMIT_TIMEOUT_SECONDS = 600
+        private const val SLOW_RECORDING_WRITE_MS = 100L
     }
 }

@@ -5,6 +5,12 @@ import cn.silverdragon.draarl.data.DeviceBindPreview
 import cn.silverdragon.draarl.data.DeviceBindResult
 import cn.silverdragon.draarl.data.DeviceConfiguration
 import cn.silverdragon.draarl.data.DevicePasswordInfo
+import cn.silverdragon.draarl.data.deviceModelName
+import cn.silverdragon.draarl.data.isValidBleKey
+import cn.silverdragon.draarl.data.normalizeBleKey
+import cn.silverdragon.draarl.data.normalizeOledBrightness
+import cn.silverdragon.draarl.data.normalizeOledSleepSeconds
+import cn.silverdragon.draarl.data.supportsRemoteDeviceConfig
 import cn.silverdragon.draarl.network.ApiException
 import cn.silverdragon.draarl.network.DevicesApi
 import java.util.concurrent.CountDownLatch
@@ -130,6 +136,124 @@ class DeviceManagementControllerTest {
         } finally {
             fixture.close()
         }
+    }
+
+    @Test
+    fun box32AnaSupportsRadioAudioAndBox32FieldsWithoutBoardIoPolarity() = runBlocking {
+        var saved: Map<String, String>? = null
+        val fixture = fixture(
+            this,
+            FakeDevicesApi(
+                configurationAction = { DeviceConfiguration(emptyMap(), 3) },
+                updateAction = {
+                    saved = it
+                    it
+                }
+            )
+        )
+        try {
+            fixture.controller.loadConfig(1)
+            awaitCondition { fixture.controller.configLoaded }
+            fixture.controller.saveConfig(
+                Device(1, "Box32-ANA", "CAPS", 1, 2, 0, false, true),
+                mapOf(
+                    "adc_volume" to "70",
+                    "rx_freq" to "439500000",
+                    "oled_brightness" to "80",
+                    "oled_sleep_s" to "60",
+                    "ble_enabled" to "1",
+                    "ble_key" to "104",
+                    "sql_active_high" to "1",
+                    "ptt_active_high" to "1"
+                )
+            )
+            awaitCondition { !fixture.controller.busy }
+            assertEquals(
+                mapOf(
+                    "adc_volume" to "70",
+                    "rx_freq" to "439500000",
+                    "oled_brightness" to "80",
+                    "oled_sleep_s" to "60",
+                    "ble_enabled" to "1",
+                    "ble_key" to "104"
+                ),
+                saved
+            )
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun box32AnaESupportsAudioAndBox32FieldsWithoutRadioOrPolarity() = runBlocking {
+        var saved: Map<String, String>? = null
+        val fixture = fixture(
+            this,
+            FakeDevicesApi(
+                configurationAction = { DeviceConfiguration(emptyMap(), 4) },
+                updateAction = {
+                    saved = it
+                    it
+                }
+            )
+        )
+        try {
+            fixture.controller.loadConfig(1)
+            awaitCondition { fixture.controller.configLoaded }
+            fixture.controller.saveConfig(
+                Device(1, "Box32-ANA-E", "CAPS", 1, 2, 0, false, true),
+                mapOf(
+                    "adc_volume" to "65",
+                    "oled_brightness" to "40",
+                    "oled_sleep_s" to "120",
+                    "ble_enabled" to "1",
+                    "ble_key" to "105",
+                    "rx_freq" to "439500000",
+                    "sql_active_high" to "1",
+                    "ptt_active_high" to "1"
+                )
+            )
+            awaitCondition { !fixture.controller.busy }
+            assertEquals(
+                mapOf(
+                    "adc_volume" to "65",
+                    "oled_brightness" to "40",
+                    "oled_sleep_s" to "120",
+                    "ble_enabled" to "1",
+                    "ble_key" to "105"
+                ),
+                saved
+            )
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun box32ConfigNormalizationAndModelNamesMatchServerContract() {
+        assertEquals("BoxV1-RF", deviceModelName(1))
+        assertEquals("BoxV1-EX", deviceModelName(2))
+        assertEquals("Box32-ANA", deviceModelName(3))
+        assertEquals("Box32-ANA-E", deviceModelName(4))
+        assertEquals("设备 5", deviceModelName(5))
+        assertTrue(supportsRemoteDeviceConfig(1))
+        assertTrue(supportsRemoteDeviceConfig(2))
+        assertTrue(supportsRemoteDeviceConfig(3))
+        assertTrue(supportsRemoteDeviceConfig(4))
+        assertFalse(supportsRemoteDeviceConfig(5))
+        assertEquals(50, normalizeOledBrightness(null))
+        assertEquals(10, normalizeOledBrightness(0))
+        assertEquals(100, normalizeOledBrightness(120))
+        assertEquals(80, normalizeOledBrightness(76))
+        assertEquals(0, normalizeOledSleepSeconds(null))
+        assertEquals(0, normalizeOledSleepSeconds(-10))
+        assertEquals(600, normalizeOledSleepSeconds(900))
+        assertEquals(45, normalizeOledSleepSeconds(40))
+        assertTrue(isValidBleKey(104))
+        assertFalse(isValidBleKey(50))
+        assertEquals(104, normalizeBleKey(null))
+        assertEquals(104, normalizeBleKey(50))
+        assertEquals(60, normalizeBleKey(60))
     }
 
     @Test

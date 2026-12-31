@@ -299,8 +299,10 @@ data class DashboardData(
 data class DailyCommunicationStats(val date: String, val count: Int, val durationMs: Long)
 
 fun deviceModelName(model: Int): String = when (model) {
-    1 -> "ESP32 射频版"
-    2 -> "ESP32 网络版"
+    MODEL_BOX_V1_RF -> "BoxV1-RF"
+    MODEL_BOX_V1_EX -> "BoxV1-EX"
+    MODEL_BOX32_ANA -> "Box32-ANA"
+    MODEL_BOX32_ANA_E -> "Box32-ANA-E"
     100 -> "微信小程序"
     101 -> "Android 客户端"
     102 -> "iOS 客户端"

@@ -37,6 +37,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import cn.silverdragon.draarl.data.MODEL_BOX32_ANA
+import cn.silverdragon.draarl.data.MODEL_BOX32_ANA_E
+import cn.silverdragon.draarl.data.MODEL_BOX_V1_EX
+import cn.silverdragon.draarl.data.MODEL_BOX_V1_RF
 import cn.silverdragon.draarl.tools.ToolsController
 import cn.silverdragon.draarl.tools.ble.BleConnectionPhase
 import cn.silverdragon.draarl.tools.ble.BleDeviceInfo
@@ -260,8 +264,11 @@ internal fun BleProvisionScreen(tools: ToolsController, onBack: () -> Unit) {
 
 private fun BleProvisionController.deviceTypeLabel(): String = when {
     !configLoaded -> selectedProfile.label
-    config.deviceModel == 1 -> "RFBox / SA818 射频模式"
-    else -> "RFBox / 网络与外接射频模式"
+    config.deviceModel == MODEL_BOX_V1_RF -> "BoxV1-RF / SA818 射频模式"
+    config.deviceModel == MODEL_BOX_V1_EX -> "BoxV1-EX / 网络与外接射频模式"
+    config.deviceModel == MODEL_BOX32_ANA -> "Box32-ANA / 模拟射频模式"
+    config.deviceModel == MODEL_BOX32_ANA_E -> "Box32-ANA-E / 外接电台模拟模式"
+    else -> "未知设备型号"
 }
 
 @Composable

@@ -6,13 +6,13 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
 import cn.silverdragon.draarl.radio.TransmitTailTone
-import org.json.JSONObject
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import org.json.JSONObject
 
 class SecureSessionStore(context: Context) {
     private val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -57,7 +57,7 @@ class SecureSessionStore(context: Context) {
 
     fun selectedAccessPointId(userId: Int): String {
         if (userId <= 0) return ""
-        return preferences.getString("$KEY_ACCESS_POINT_PREFIX$userId", "") ?: ""
+        return preferences.getString("$KEY_ACCESS_POINT_PREFIX$userId", "").orEmpty()
     }
 
     fun setSelectedAccessPointId(id: String) {
@@ -127,7 +127,7 @@ class SecureSessionStore(context: Context) {
         preferences.edit {
             putInt(
                 KEY_PLAYBACK_DENOISE_STRENGTH_PERCENT,
-                percent.coerceIn(MIN_PLAYBACK_DENOISE_STRENGTH_PERCENT, MAX_PLAYBACK_DENOISE_STRENGTH_PERCENT),
+                percent.coerceIn(MIN_PLAYBACK_DENOISE_STRENGTH_PERCENT, MAX_PLAYBACK_DENOISE_STRENGTH_PERCENT)
             )
         }
     }
@@ -162,7 +162,7 @@ class SecureSessionStore(context: Context) {
         preferences.edit {
             putInt(
                 KEY_TRANSMIT_TIMEOUT_SECONDS,
-                seconds.coerceIn(MIN_TRANSMIT_TIMEOUT_SECONDS, MAX_TRANSMIT_TIMEOUT_SECONDS),
+                seconds.coerceIn(MIN_TRANSMIT_TIMEOUT_SECONDS, MAX_TRANSMIT_TIMEOUT_SECONDS)
             )
         }
     }
@@ -175,15 +175,13 @@ class SecureSessionStore(context: Context) {
         preferences.edit { putString(KEY_TRANSMIT_TAIL_TONE, tone.name) }
     }
 
-    fun isTransmitTailToneToRemoteEnabled(): Boolean =
-        preferences.getBoolean(KEY_TRANSMIT_TAIL_TONE_TO_REMOTE, true)
+    fun isTransmitTailToneToRemoteEnabled(): Boolean = preferences.getBoolean(KEY_TRANSMIT_TAIL_TONE_TO_REMOTE, true)
 
     fun setTransmitTailToneToRemoteEnabled(enabled: Boolean) {
         preferences.edit { putBoolean(KEY_TRANSMIT_TAIL_TONE_TO_REMOTE, enabled) }
     }
 
-    fun isReceiveTailToneEnabled(): Boolean =
-        preferences.getBoolean(KEY_RECEIVE_TAIL_TONE, false)
+    fun isReceiveTailToneEnabled(): Boolean = preferences.getBoolean(KEY_RECEIVE_TAIL_TONE, false)
 
     fun setReceiveTailToneEnabled(enabled: Boolean) {
         preferences.edit { putBoolean(KEY_RECEIVE_TAIL_TONE, enabled) }
@@ -202,11 +200,11 @@ class SecureSessionStore(context: Context) {
             init(
                 KeyGenParameterSpec.Builder(
                     KEY_ALIAS,
-                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
                 )
                     .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .build(),
+                    .build()
             )
             generateKey()
         }
@@ -226,7 +224,7 @@ class SecureSessionStore(context: Context) {
         refreshToken = json.optString("refresh_token"),
         accessExpiresAt = json.optLong("access_expires_at"),
         refreshExpiresAt = json.optLong("refresh_expires_at"),
-        user = userFromJson(json.getJSONObject("user")),
+        user = userFromJson(json.getJSONObject("user"))
     )
 
     private fun userToJson(user: User) = JSONObject()
@@ -271,7 +269,7 @@ class SecureSessionStore(context: Context) {
         sex = json.optInt("sex"),
         alarmMsg = json.optBoolean("alarm_msg"),
         lastGroupId = json.optInt("last_group_id", 999),
-        status = json.optInt("status", 1),
+        status = json.optInt("status", 1)
     )
 
     companion object {

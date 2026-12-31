@@ -16,8 +16,8 @@ object BleDeviceProfiles {
         BleDeviceProfile(
             key = "devmodel1",
             deviceModel = 1,
-            label = "RFBox / Box32",
-            description = "连接后自动识别射频模块，配置 Wi-Fi、音频与 HTTP API",
+            label = "BoxV1-RF / BoxV1-EX",
+            description = "连接后自动识别 BoxV1-RF/EX，配置 Wi-Fi、音频与 HTTP API",
             supportsWifi = true,
             supportsDraarl = true
         )

@@ -72,12 +72,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import cn.silverdragon.draarl.AppController
+import cn.silverdragon.draarl.data.Box32ConfigValues
 import cn.silverdragon.draarl.data.Device
 import cn.silverdragon.draarl.data.DeviceBindPreview
 import cn.silverdragon.draarl.data.DeviceBindResult
 import cn.silverdragon.draarl.data.Group
 import cn.silverdragon.draarl.data.ReplaceableDevice
 import cn.silverdragon.draarl.data.deviceModelName
+import cn.silverdragon.draarl.data.normalizeBleKey
+import cn.silverdragon.draarl.data.normalizeOledBrightness
+import cn.silverdragon.draarl.data.normalizeOledSleepSeconds
+import cn.silverdragon.draarl.data.supportsAudioConfig
+import cn.silverdragon.draarl.data.supportsBoardIoPolarityConfig
+import cn.silverdragon.draarl.data.supportsBox32DeviceConfig
+import cn.silverdragon.draarl.data.supportsFrequencyConfig
+import cn.silverdragon.draarl.data.supportsRemoteDeviceConfig
 import cn.silverdragon.draarl.ui.components.CommandIconButton
 import cn.silverdragon.draarl.ui.components.CommandStyle
 import cn.silverdragon.draarl.ui.components.DraarlAction
@@ -501,8 +510,21 @@ private fun DeviceDetailDialog(
                     "当前：${groupName.ifBlank { device.groupId.toString() }}",
                     onSwitchGroup
                 )
-                if (device.model in 1..2) {
-                    DeviceActionRow(Icons.Default.Settings, "参数配置", "频率、功率、静噪与音频", onConfig)
+                if (supportsRemoteDeviceConfig(device.model)) {
+                    val configDetail = when {
+                        supportsBox32DeviceConfig(device.model) && supportsFrequencyConfig(device.model) ->
+                            "频率、音频、屏幕与蓝牙 PTT"
+
+                        supportsBox32DeviceConfig(device.model) ->
+                            "音频、屏幕与蓝牙 PTT"
+
+                        supportsBoardIoPolarityConfig(device.model) ->
+                            "音频与外接接口极性"
+
+                        else ->
+                            "频率、功率、静噪与音频"
+                    }
+                    DeviceActionRow(Icons.Default.Settings, "参数配置", configDetail, onConfig)
                 }
                 DeviceSwitchRow("禁止发送", "阻止此设备向群组发送", device.disableSend, busy, onSendChanged)
                 DeviceSwitchRow("禁止接收", "阻止此设备接收群组消息", device.disableReceive, busy, onReceiveChanged)
@@ -642,8 +664,10 @@ private fun RenameDeviceDialog(device: Device, busy: Boolean, onDismiss: () -> U
 @Composable
 private fun DeviceConfigDialog(controller: AppController, device: Device, onClose: () -> Unit) {
     val model = controller.deviceManagement.configModel ?: device.model
-    val radio = model == 1
-    val boardIo = model == 2
+    val radio = supportsFrequencyConfig(model)
+    val boardIo = supportsBoardIoPolarityConfig(model)
+    val box32 = supportsBox32DeviceConfig(model)
+    val audio = supportsAudioConfig(model)
     val configReady =
         controller.deviceManagement.configDeviceId == device.id && controller.deviceManagement.configLoaded
     var txFreq by remember(device.id) { mutableStateOf("") }
@@ -657,6 +681,7 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
     var dacVolume by remember(device.id) { mutableFloatStateOf(80f) }
     var sqlActiveHigh by remember(device.id) { mutableStateOf(false) }
     var pttActiveHigh by remember(device.id) { mutableStateOf(false) }
+    var box32Config by remember(device.id) { mutableStateOf(Box32ConfigValues()) }
 
     LaunchedEffect(controller.deviceManagement.config, controller.deviceManagement.configDeviceId) {
         if (
@@ -677,6 +702,12 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
         dacVolume = config["dac_volume"]?.toFloatOrNull()?.coerceIn(0f, 100f) ?: 80f
         sqlActiveHigh = config["sql_active_high"] == "1"
         pttActiveHigh = config["ptt_active_high"] == "1"
+        box32Config = Box32ConfigValues(
+            oledBrightness = normalizeOledBrightness(config["oled_brightness"]?.toIntOrNull()),
+            oledSleepSeconds = normalizeOledSleepSeconds(config["oled_sleep_s"]?.toIntOrNull()),
+            bleEnabled = config["ble_enabled"] == "1",
+            bleKey = normalizeBleKey(config["ble_key"]?.toIntOrNull())
+        )
     }
 
     FullDeviceDialog(onClose) {
@@ -715,7 +746,7 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
                     }
                 }
                 Text(deviceModelName(model), style = MaterialTheme.typography.bodySmall)
-                if (!radio && !boardIo) {
+                if (!audio) {
                     Text("此型号暂不支持远程参数配置。")
                 }
                 if (!configReady && !controller.deviceManagement.busy) {
@@ -755,7 +786,7 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
                 }
                 HorizontalDivider()
                 Text("音频与接口", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                if (radio || boardIo) {
+                if (audio) {
                     ValueSlider("ADC 增益 dB", adcGain, 0f..24f, 7) { adcGain = it }
                     ValueSlider("输入音量", adcVolume, 0f..100f, 19) { adcVolume = it }
                     ValueSlider("输出音量", dacVolume, 0f..100f, 19) { dacVolume = it }
@@ -763,6 +794,9 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
                 if (boardIo) {
                     DeviceSwitchRow("SQL 高电平有效", "接收信号检测极性", sqlActiveHigh, false) { sqlActiveHigh = it }
                     DeviceSwitchRow("PTT 高电平有效", "发射控制极性", pttActiveHigh, false) { pttActiveHigh = it }
+                }
+                if (box32) {
+                    Box32DeviceConfigSection(box32Config) { box32Config = it }
                 }
                 Button(
                     onClick = {
@@ -781,10 +815,16 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
                                 put("sql_active_high", if (sqlActiveHigh) "1" else "0")
                                 put("ptt_active_high", if (pttActiveHigh) "1" else "0")
                             }
+                            if (box32) {
+                                put("oled_brightness", box32Config.oledBrightness.toString())
+                                put("oled_sleep_s", box32Config.oledSleepSeconds.toString())
+                                put("ble_enabled", if (box32Config.bleEnabled) "1" else "0")
+                                put("ble_key", box32Config.bleKey.toString())
+                            }
                         }
                         controller.deviceManagement.saveConfig(device, updated, onClose)
                     },
-                    enabled = configReady && !controller.deviceManagement.busy && (radio || boardIo) &&
+                    enabled = configReady && !controller.deviceManagement.busy && audio &&
                         (!radio || (txFreq.isNotBlank() && (sameFrequency || rxFreq.isNotBlank()))),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 ) {

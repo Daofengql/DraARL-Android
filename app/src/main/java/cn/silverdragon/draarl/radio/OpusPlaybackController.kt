@@ -53,7 +53,7 @@ internal class OpusPlaybackController(
                 lastLiveStreamKey = streamKey
             }
             val now = System.nanoTime()
-            if (lastLiveWriteNanos == 0L || now - lastLiveWriteNanos > 400_000_000L) {
+            if (lastLiveWriteNanos == 0L || now - lastLiveWriteNanos > LIVE_STARTUP_SILENCE_GAP_NANOS) {
                 track.write(startupSilence, 0, startupSilence.size, AudioTrack.WRITE_BLOCKING)
             }
             for (frame in frames) {
@@ -227,5 +227,6 @@ internal class OpusPlaybackController(
 
     companion object {
         private const val MAX_LIVE_STREAMS = 32
+        private const val LIVE_STARTUP_SILENCE_GAP_NANOS = 400_000_000L
     }
 }

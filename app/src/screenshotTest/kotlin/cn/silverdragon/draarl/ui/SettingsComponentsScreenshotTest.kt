@@ -158,7 +158,9 @@ fun BleWifiFormDarkLargeTextBaseline() {
                     ),
                     busy = false,
                     onChange = {},
-                    onSave = {}
+                    onSave = {},
+                    networks = emptyList(),
+                    onScan = {}
                 )
             }
         }

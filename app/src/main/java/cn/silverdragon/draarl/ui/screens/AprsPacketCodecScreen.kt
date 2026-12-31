@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import cn.silverdragon.draarl.aprs.AprsConfig
 import cn.silverdragon.draarl.aprs.AprsDecodedPacket
 import cn.silverdragon.draarl.aprs.AprsIsStreamClient
@@ -47,7 +48,6 @@ import cn.silverdragon.draarl.aprs.parseAprsLivePacket
 import cn.silverdragon.draarl.maps.CurrentLocationProvider
 import cn.silverdragon.draarl.ui.components.DraarlSegment
 import cn.silverdragon.draarl.ui.components.DraarlSegmentedControl
-import androidx.core.content.ContextCompat
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -57,10 +57,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun AprsPacketCodecScreen(
-    onBack: () -> Unit,
-    config: AprsConfig = AprsConfig()
-) {
+internal fun AprsPacketCodecScreen(onBack: () -> Unit, config: AprsConfig = AprsConfig()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val streamClient = remember { AprsIsStreamClient() }
@@ -329,6 +326,7 @@ internal fun AprsPacketCodecScreen(
 }
 
 @Composable
+@Suppress("LongParameterList") // Live APRS filter state and callbacks.
 private fun LiveAprsControls(
     centerLatitude: String,
     centerLongitude: String,
