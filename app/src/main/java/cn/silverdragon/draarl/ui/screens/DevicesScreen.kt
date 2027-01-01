@@ -1153,6 +1153,32 @@ private fun BindCodeInputSection(code: String, busy: Boolean, onCodeChange: (Str
     }
 }
 
+internal fun formatSsidRanges(ssids: List<Int>): String {
+    val sorted = ssids.distinct().sorted()
+    if (sorted.isEmpty()) return ""
+    val ranges = mutableListOf<String>()
+    var start = sorted.first()
+    var end = start
+    for (idx in 1 until sorted.size) {
+        val current = sorted[idx]
+        if (current == end + 1) {
+            end = current
+        } else {
+            ranges += formatSingleSsidRange(start, end)
+            start = current
+            end = current
+        }
+    }
+    ranges += formatSingleSsidRange(start, end)
+    return ranges.joinToString("、")
+}
+
+private fun formatSingleSsidRange(start: Int, end: Int): String = when {
+    start == end -> "$start"
+    end == start + 1 -> "$start、$end"
+    else -> "$start–$end"
+}
+
 @Composable
 private fun BindingPreviewContent(
     preview: DeviceBindPreview,
@@ -1172,11 +1198,12 @@ private fun BindingPreviewContent(
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     if (preview.availableSsids.isNotEmpty()) {
+        val summary = formatSsidRanges(preview.availableSsids)
         OutlinedTextField(
             ssid,
             onSsidChange,
             label = { Text("SSID") },
-            supportingText = { Text("可用：${preview.availableSsids.joinToString()}") },
+            supportingText = { Text("可用：$summary（共 ${preview.availableSsids.distinct().size} 个）", maxLines = 2) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()

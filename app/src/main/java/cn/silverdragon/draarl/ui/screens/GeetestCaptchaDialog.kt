@@ -47,6 +47,14 @@ import org.json.JSONObject
 
 private const val GEETEST_BRIDGE_NAME = "DraarlGeetestBridge"
 private const val GEETEST_SDK_URL = "https://static.geetest.com/v4/gt4.js"
+private const val GEETEST_CSP =
+    "default-src 'none'; " +
+        "script-src 'unsafe-inline' 'unsafe-eval' https://*.geetest.com https://*.geevisit.com; " +
+        "style-src 'unsafe-inline' https://*.geetest.com https://*.geevisit.com; " +
+        "img-src data: blob: https://*.geetest.com https://*.geevisit.com https://*.gtimg.com; " +
+        "font-src data: https://*.geetest.com https://*.geevisit.com; " +
+        "connect-src https://*.geetest.com https://*.geevisit.com; " +
+        "frame-src https://*.geetest.com https://*.geevisit.com;"
 private const val GEETEST_READY_TIMEOUT_MS = 15_000L
 private const val MAX_GEETEST_PROOF_LEN = 8_192
 private const val MAX_GEETEST_OUTPUT_LEN = 4_096
@@ -110,6 +118,10 @@ internal fun buildGeetestHtml(geetestCaptchaId: String): String {
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
           <meta name="referrer" content="strict-origin-when-cross-origin" />
+          <meta
+            http-equiv="Content-Security-Policy"
+            content="$GEETEST_CSP"
+          />
           <style>
             html, body {
               margin: 0;
