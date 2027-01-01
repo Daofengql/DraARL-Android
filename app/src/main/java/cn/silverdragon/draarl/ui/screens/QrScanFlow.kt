@@ -35,7 +35,7 @@ internal fun rememberQrScannerHost(controller: AppController, onBindCode: (Strin
                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                 .setPrompt("对准 Web 登录二维码或设备绑定二维码")
                 .setBeepEnabled(true)
-                .setOrientationLocked(false)
+                .setOrientationLocked(true)
         )
     }
 }
