@@ -23,6 +23,7 @@ import cn.silverdragon.draarl.data.RadioSession
 import cn.silverdragon.draarl.data.RegistrationResult
 import cn.silverdragon.draarl.data.Session
 import cn.silverdragon.draarl.data.User
+import cn.silverdragon.draarl.data.VendorCaptchaResult
 import cn.silverdragon.draarl.tools.LogbookEntry
 import cn.silverdragon.draarl.tools.LogbookPage
 import cn.silverdragon.draarl.tools.RadioPreset
@@ -77,6 +78,8 @@ data class ClientResourceManifestQuery(
 
 interface AuthApi {
     fun getCaptcha(baseUrl: String): CaptchaChallenge
+
+    fun verifyVendorCaptcha(baseUrl: String, captchaId: String, token: String): VendorCaptchaResult
 
     fun login(baseUrl: String, username: String, password: String, captchaId: String, captchaCode: String): Session
 

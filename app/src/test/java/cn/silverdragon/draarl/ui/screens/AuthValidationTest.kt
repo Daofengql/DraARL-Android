@@ -17,6 +17,7 @@ class AuthValidationTest {
     @Test
     fun `password reset requires valid email captcha and matching password`() {
         assertEquals("请输入图片验证码", PasswordResetValidation.emailStep("user@example.com", ""))
+        assertEquals("请先完成安全验证", PasswordResetValidation.emailStep("user@example.com", "", isGeetest = true))
         assertNull(PasswordResetValidation.emailStep("user@example.com", "1234"))
         assertEquals("两次密码不一致", RegistrationValidation.password("secret1", "secret2"))
         assertNull(RegistrationValidation.password("secret1", "secret1"))

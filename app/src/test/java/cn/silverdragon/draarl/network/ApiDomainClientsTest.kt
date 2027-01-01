@@ -47,6 +47,33 @@ class ApiDomainClientsTest {
     }
 
     @Test
+    fun authVerifyVendorCaptchaUsesPublicEndpointWithoutAuthorization() {
+        val transport = RecordingHttpTransport(
+            jsonResponse("""{"code":200,"data":{"captcha_id":"gt.2.abc","captcha_code":"proof-999","expire":120}}""")
+        )
+        val requests = ApiRequestExecutor(transport)
+        val sessions = sessionManager(session = null, requests = requests)
+        val api: AuthApi = AuthApiClient(requests, sessions, UserJsonMapper { "" })
+
+        val result = api.verifyVendorCaptcha(
+            baseUrl = "https://api.example.test/",
+            captchaId = " gt.2.abc ",
+            token = """{"lot_number":"0123456789abcdef0123456789abcdef"}"""
+        )
+
+        assertEquals("gt.2.abc", result.captchaId)
+        assertEquals("proof-999", result.captchaCode)
+        assertEquals(120, result.expiresInSeconds)
+        val request = transport.singleRequest()
+        assertEquals("POST", request.method)
+        assertEquals("https://api.example.test/api/captcha/verify", request.url)
+        assertNull(request.headers["Authorization"])
+        val body = request.jsonBody()
+        assertEquals("gt.2.abc", body.getString("captcha_id"))
+        assertEquals("""{"lot_number":"0123456789abcdef0123456789abcdef"}""", body.getString("token"))
+    }
+
+    @Test
     fun devicesApiMapsDeviceAndKeepsManagementPath() {
         val requester = RecordingApiJsonRequester { call ->
             assertEquals("GET", call.method)

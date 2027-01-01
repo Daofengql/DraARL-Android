@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
@@ -91,14 +90,12 @@ internal fun ForgotPasswordFormStepped(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next)
             )
             Spacer(Modifier.height(12.dp))
-            CaptchaRow(
+            AuthCaptchaField(
+                controller = controller,
+                captchaBitmap = captchaBitmap,
                 value = captchaCode,
                 onValueChange = { captchaCode = it },
-                captchaBitmap = captchaBitmap,
-                loading = controller.publicAuth.captchaLoading,
-                enabled = !controller.publicAuth.busy,
-                onRefresh = controller.publicAuth::loadCaptcha,
-                keyboardActions = KeyboardActions.Default
+                options = AuthCaptchaFieldOptions(enabled = !controller.publicAuth.busy)
             )
         }
 
@@ -184,7 +181,11 @@ internal fun ForgotPasswordFormStepped(
                 stepError = ""
                 when (currentStep) {
                     0 -> {
-                        stepError = PasswordResetValidation.emailStep(email, captchaCode).orEmpty()
+                        stepError = PasswordResetValidation.emailStep(
+                            email = email,
+                            captcha = captchaCode,
+                            isGeetest = controller.publicAuth.isGeetestCaptcha
+                        ).orEmpty()
                         if (stepError.isBlank()) {
                             controller.publicAuth.sendEmailCode(email, "reset_password", captchaCode) { session ->
                                 sessionId = session.sessionId

@@ -4,6 +4,7 @@ import cn.silverdragon.draarl.data.CaptchaChallenge
 import cn.silverdragon.draarl.data.EmailCodeSession
 import cn.silverdragon.draarl.data.RegistrationResult
 import cn.silverdragon.draarl.data.Session
+import cn.silverdragon.draarl.data.VendorCaptchaResult
 import cn.silverdragon.draarl.network.AuthApi
 import cn.silverdragon.draarl.network.RegistrationRequest
 import java.util.concurrent.CountDownLatch
@@ -220,6 +221,88 @@ class PublicAuthControllerTest {
         }
     }
 
+    @Test
+    fun geetestChallengeExchangesProofAndClearsErrorOnSuccess() = runBlocking {
+        val geetestId = "0123456789abcdef0123456789abcdef"
+        val receivedTokens = mutableListOf<String>()
+        val api = FakeAuthApi(
+            captchaAction = {
+                CaptchaChallenge(
+                    id = "gt.3.nonce",
+                    imageBase64 = "",
+                    expiresInSeconds = 300,
+                    provider = CaptchaChallenge.PROVIDER_GEETEST,
+                    geetestCaptchaId = geetestId
+                )
+            },
+            verifyVendorAction = { challengeId, token ->
+                assertEquals("gt.3.nonce", challengeId)
+                receivedTokens += token
+                VendorCaptchaResult(challengeId, "proof-code-1", 120)
+            }
+        )
+        val fixture = fixture(this, api)
+        try {
+            fixture.controller.loadCaptcha()
+            awaitCondition { fixture.controller.isGeetestCaptcha }
+            assertEquals(geetestId, fixture.controller.geetestCaptchaId)
+            assertEquals("", fixture.controller.vendorCaptchaCode)
+
+            fixture.controller.verifyVendorCaptchaProof("""{"lot_number":"123"}""")
+            awaitCondition { fixture.controller.vendorCaptchaCode == "proof-code-1" }
+            assertEquals(listOf("""{"lot_number":"123"}"""), receivedTokens)
+            assertEquals("", fixture.controller.vendorCaptchaError)
+            assertFalse(fixture.controller.vendorCaptchaVerifying)
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun reloadingCaptchaDropsStaleVendorProofResponse() = runBlocking {
+        val verifyStarted = CountDownLatch(1)
+        val releaseVerify = CountDownLatch(1)
+        val verifyFinished = CountDownLatch(1)
+        val api = FakeAuthApi(
+            captchaAction = { call ->
+                CaptchaChallenge(
+                    id = if (call == 1) "gt.3.first" else "gt.3.second",
+                    imageBase64 = "",
+                    expiresInSeconds = 300,
+                    provider = CaptchaChallenge.PROVIDER_GEETEST,
+                    geetestCaptchaId = "0123456789abcdef0123456789abcdef"
+                )
+            },
+            verifyVendorAction = { challengeId, _ ->
+                verifyStarted.countDown()
+                awaitIgnoringInterruption(releaseVerify)
+                verifyFinished.countDown()
+                VendorCaptchaResult(challengeId, "stale-proof", 120)
+            }
+        )
+        val fixture = fixture(this, api)
+        try {
+            fixture.controller.loadCaptcha()
+            awaitCondition { fixture.controller.captchaId == "gt.3.first" }
+
+            fixture.controller.verifyVendorCaptchaProof("""{"lot_number":"1"}""")
+            awaitCondition { verifyStarted.count == 0L }
+
+            fixture.controller.loadCaptcha()
+            awaitCondition { fixture.controller.captchaId == "gt.3.second" }
+            releaseVerify.countDown()
+            assertTrue(verifyFinished.await(1, TimeUnit.SECONDS))
+            yield()
+
+            assertEquals("gt.3.second", fixture.controller.captchaId)
+            assertEquals("", fixture.controller.vendorCaptchaCode)
+            assertFalse(fixture.controller.vendorCaptchaVerifying)
+        } finally {
+            releaseVerify.countDown()
+            fixture.close()
+        }
+    }
+
     private fun fixture(scope: CoroutineScope, api: FakeAuthApi): Fixture {
         val dispatcher = Executors.newFixedThreadPool(3).asCoroutineDispatcher()
         val loginErrors = mutableListOf<String>()
@@ -256,6 +339,9 @@ private data class Fixture(
 
 private class FakeAuthApi(
     private val captchaAction: (Int) -> CaptchaChallenge = { error("Unexpected captcha request $it") },
+    private val verifyVendorAction: (String, String) -> VendorCaptchaResult = { id, _ ->
+        error("Unexpected verifyVendorCaptcha $id")
+    },
     private val registrationConfigAction: () -> Boolean = { error("Unexpected registration config request") },
     private val registrationAction: (
         RegistrationRequest
@@ -264,6 +350,9 @@ private class FakeAuthApi(
     private val captchaCalls = AtomicInteger(0)
 
     override fun getCaptcha(baseUrl: String): CaptchaChallenge = captchaAction(captchaCalls.incrementAndGet())
+
+    override fun verifyVendorCaptcha(baseUrl: String, captchaId: String, token: String): VendorCaptchaResult =
+        verifyVendorAction(captchaId, token)
 
     override fun login(
         baseUrl: String,

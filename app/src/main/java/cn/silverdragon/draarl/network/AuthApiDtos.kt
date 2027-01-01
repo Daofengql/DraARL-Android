@@ -3,10 +3,21 @@ package cn.silverdragon.draarl.network
 import cn.silverdragon.draarl.data.CaptchaChallenge
 import cn.silverdragon.draarl.data.EmailCodeSession
 import cn.silverdragon.draarl.data.RegistrationResult
+import cn.silverdragon.draarl.data.VendorCaptchaResult
 import org.json.JSONObject
 
-internal data class CaptchaDto(val id: String, val imageBase64: String, val expiresInSeconds: Int) {
-    fun toDomain() = CaptchaChallenge(id, imageBase64, expiresInSeconds)
+internal data class CaptchaDto(
+    val id: String,
+    val imageBase64: String,
+    val expiresInSeconds: Int,
+    val provider: String = CaptchaChallenge.PROVIDER_SYSTEM,
+    val geetestCaptchaId: String = ""
+) {
+    fun toDomain() = CaptchaChallenge(id, imageBase64, expiresInSeconds, provider, geetestCaptchaId)
+}
+
+internal data class VendorCaptchaResultDto(val captchaId: String, val captchaCode: String, val expiresInSeconds: Int) {
+    fun toDomain() = VendorCaptchaResult(captchaId, captchaCode, expiresInSeconds)
 }
 
 internal data class LoginDto(
@@ -43,12 +54,39 @@ internal data class RegistrationResultDto(
 internal object AuthApiResponseMapper {
     fun captcha(response: JSONObject): CaptchaDto {
         val data = response.requireObject("data")
+        val id = data.requireString("captcha_id")
+        val provider = data.optStringClean("provider").lowercase().ifBlank { CaptchaChallenge.PROVIDER_SYSTEM }
+        val expires = data.optInt("expire", DEFAULT_CAPTCHA_EXPIRES_SECONDS)
+        if (provider == CaptchaChallenge.PROVIDER_GEETEST) {
+            val publicConfig = data.optJSONObject("public_config")
+            val geetestId = publicConfig?.optStringClean("captcha_id").orEmpty()
+            if (!GEETEST_ID_PATTERN.matches(geetestId)) {
+                throw ApiException(HTTP_RESPONSE_MAPPING_ERROR, "服务器响应缺少有效的极验配置")
+            }
+            return CaptchaDto(
+                id = id,
+                imageBase64 = "",
+                expiresInSeconds = expires,
+                provider = CaptchaChallenge.PROVIDER_GEETEST,
+                geetestCaptchaId = geetestId
+            )
+        }
         return CaptchaDto(
-            id = data.requireString("captcha_id"),
+            id = id,
             imageBase64 = data.optStringClean("captcha_image")
                 .ifBlank { data.optStringClean("image_base64") }
                 .ifBlank { throw ApiException(HTTP_RESPONSE_MAPPING_ERROR, "服务器响应缺少验证码图片") },
-            expiresInSeconds = data.optInt("expire", DEFAULT_CAPTCHA_EXPIRES_SECONDS)
+            expiresInSeconds = expires,
+            provider = CaptchaChallenge.PROVIDER_SYSTEM
+        )
+    }
+
+    fun vendorCaptchaResult(response: JSONObject): VendorCaptchaResultDto {
+        val data = response.requireObject("data")
+        return VendorCaptchaResultDto(
+            captchaId = data.requireString("captcha_id"),
+            captchaCode = data.requireString("captcha_code"),
+            expiresInSeconds = data.optInt("expire", DEFAULT_VENDOR_PROOF_EXPIRES_SECONDS)
         )
     }
 
@@ -100,6 +138,8 @@ internal object AuthApiResponseMapper {
 
 private const val DEFAULT_ACCESS_EXPIRES_SECONDS = 10_800L
 private const val DEFAULT_CAPTCHA_EXPIRES_SECONDS = 300
+private const val DEFAULT_VENDOR_PROOF_EXPIRES_SECONDS = 120
 private const val DEFAULT_EMAIL_CODE_EXPIRES_SECONDS = 600
 private const val DEFAULT_REFRESH_EXPIRES_SECONDS = 1_209_600L
 private const val HTTP_RESPONSE_MAPPING_ERROR = 500
+private val GEETEST_ID_PATTERN = Regex("^[a-fA-F0-9]{32}$")

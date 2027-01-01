@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AlternateEmail
@@ -114,6 +113,7 @@ internal fun RegisterFormStepped(
         )
 
         3 -> RegisterEmailVerification(
+            controller = controller,
             email = email,
             captchaBitmap = captchaBitmap,
             captchaCode = captchaCode,
@@ -121,8 +121,6 @@ internal fun RegisterFormStepped(
             emailCode = emailCode,
             onEmailCodeChange = { emailCode = it },
             countdown = countdown,
-            captchaLoading = controller.publicAuth.captchaLoading,
-            onRefreshCaptcha = controller.publicAuth::loadCaptcha,
             onSendCode = {
                 controller.publicAuth.sendEmailCode(email, "register", captchaCode) { session ->
                     emailSessionId = session.sessionId
@@ -293,6 +291,7 @@ private fun RegisterPassword(
 
 @Composable
 private fun RegisterEmailVerification(
+    controller: AppController,
     email: String,
     captchaBitmap: androidx.compose.ui.graphics.ImageBitmap?,
     captchaCode: String,
@@ -300,8 +299,6 @@ private fun RegisterEmailVerification(
     emailCode: String,
     onEmailCodeChange: (String) -> Unit,
     countdown: Int,
-    captchaLoading: Boolean,
-    onRefreshCaptcha: () -> Unit,
     onSendCode: () -> Unit,
     busy: Boolean
 ) {
@@ -317,14 +314,12 @@ private fun RegisterEmailVerification(
         enabled = false
     )
     Spacer(Modifier.height(10.dp))
-    CaptchaRow(
+    AuthCaptchaField(
+        controller = controller,
+        captchaBitmap = captchaBitmap,
         value = captchaCode,
         onValueChange = onCaptchaCodeChange,
-        captchaBitmap = captchaBitmap,
-        loading = captchaLoading,
-        enabled = !busy,
-        onRefresh = onRefreshCaptcha,
-        keyboardActions = KeyboardActions.Default
+        options = AuthCaptchaFieldOptions(enabled = !busy)
     )
     Spacer(Modifier.height(10.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {

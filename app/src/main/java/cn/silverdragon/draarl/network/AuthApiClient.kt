@@ -5,6 +5,7 @@ import cn.silverdragon.draarl.data.CaptchaChallenge
 import cn.silverdragon.draarl.data.EmailCodeSession
 import cn.silverdragon.draarl.data.RegistrationResult
 import cn.silverdragon.draarl.data.Session
+import cn.silverdragon.draarl.data.VendorCaptchaResult
 import org.json.JSONObject
 
 internal class AuthApiClient(
@@ -19,6 +20,17 @@ internal class AuthApiClient(
         "/api/captcha",
         mapper = AuthApiResponseMapper::captcha
     ).toDomain()
+
+    override fun verifyVendorCaptcha(baseUrl: String, captchaId: String, token: String): VendorCaptchaResult =
+        publicRequestMapped(
+            baseUrl,
+            "POST",
+            "/api/captcha/verify",
+            JSONObject()
+                .put("captcha_id", captchaId.trim())
+                .put("token", token),
+            mapper = AuthApiResponseMapper::vendorCaptchaResult
+        ).toDomain()
 
     override fun login(
         baseUrl: String,

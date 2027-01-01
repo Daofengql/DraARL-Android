@@ -1,10 +1,12 @@
 package cn.silverdragon.draarl.auth
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import cn.silverdragon.draarl.AppConfig
 import cn.silverdragon.draarl.concurrency.ControllerTaskRunner
+import cn.silverdragon.draarl.data.CaptchaChallenge
 import cn.silverdragon.draarl.data.EmailCodeSession
 import cn.silverdragon.draarl.data.RegistrationResult
 import cn.silverdragon.draarl.network.AuthApi
@@ -35,28 +37,93 @@ class PublicAuthController(
         private set
     var captchaImageBase64 by mutableStateOf("")
         private set
+    var captchaProvider by mutableStateOf(CaptchaChallenge.PROVIDER_SYSTEM)
+        private set
+    var geetestCaptchaId by mutableStateOf("")
+        private set
+    var captchaExpiresInSeconds by mutableIntStateOf(DEFAULT_CAPTCHA_EXPIRES_SECONDS)
+        private set
+    var vendorCaptchaCode by mutableStateOf("")
+        private set
+    var vendorCaptchaExpiresInSeconds by mutableIntStateOf(DEFAULT_VENDOR_PROOF_EXPIRES_SECONDS)
+        private set
+    var vendorCaptchaVerifying by mutableStateOf(false)
+        private set
+    var vendorCaptchaError by mutableStateOf("")
+        private set
     var captchaLoading by mutableStateOf(false)
         private set
+    val isGeetestCaptcha: Boolean
+        get() = captchaProvider == CaptchaChallenge.PROVIDER_GEETEST
+
     private val operationTasks = ControllerTaskRunner(scope, ioDispatcher) { busy = it }
     private val captchaTasks = ControllerTaskRunner(scope, ioDispatcher) { captchaLoading = it }
+    private val vendorVerifyTasks = ControllerTaskRunner(scope, ioDispatcher) { vendorCaptchaVerifying = it }
     private val registrationConfigTasks = ControllerTaskRunner(scope, ioDispatcher) { registrationConfigLoading = it }
 
     fun loadCaptcha() {
         if (closed) return
-        captchaId = ""
-        captchaImageBase64 = ""
+        vendorVerifyTasks.cancel()
+        clearCaptchaState()
         captchaTasks.replace(
             operation = { api.getCaptcha(AppConfig.BASE_URL) },
             onSuccess = { challenge ->
                 captchaId = challenge.id
                 captchaImageBase64 = challenge.imageBase64
+                captchaProvider = challenge.provider
+                geetestCaptchaId = challenge.geetestCaptchaId
+                captchaExpiresInSeconds = challenge.expiresInSeconds
             },
             onFailure = { failure ->
-                captchaId = ""
-                captchaImageBase64 = ""
+                clearCaptchaState()
                 showLoginError(friendlyError(failure))
             }
         )
+    }
+
+    fun verifyVendorCaptchaProof(proofJson: String) {
+        if (closed || !isGeetestCaptcha) return
+        val activeChallengeId = captchaId
+        if (activeChallengeId.isBlank()) {
+            vendorCaptchaError = "安全验证会话已失效，请重试"
+            return
+        }
+        vendorCaptchaCode = ""
+        vendorCaptchaError = ""
+        vendorVerifyTasks.replace(
+            operation = { api.verifyVendorCaptcha(AppConfig.BASE_URL, activeChallengeId, proofJson) },
+            onSuccess = { result ->
+                if (captchaId == activeChallengeId) {
+                    vendorCaptchaCode = result.captchaCode
+                    vendorCaptchaExpiresInSeconds = result.expiresInSeconds
+                    vendorCaptchaError = ""
+                }
+            },
+            onFailure = { failure ->
+                if (captchaId == activeChallengeId) {
+                    vendorCaptchaCode = ""
+                    vendorCaptchaError = friendlyError(failure)
+                }
+            }
+        )
+    }
+
+    fun reportVendorCaptchaError(message: String) {
+        if (closed) return
+        vendorVerifyTasks.cancel()
+        vendorCaptchaCode = ""
+        vendorCaptchaError = message.ifBlank { "安全验证未通过，请重试" }
+    }
+
+    private fun clearCaptchaState() {
+        captchaId = ""
+        captchaImageBase64 = ""
+        captchaProvider = CaptchaChallenge.PROVIDER_SYSTEM
+        geetestCaptchaId = ""
+        captchaExpiresInSeconds = DEFAULT_CAPTCHA_EXPIRES_SECONDS
+        vendorCaptchaCode = ""
+        vendorCaptchaExpiresInSeconds = DEFAULT_VENDOR_PROOF_EXPIRES_SECONDS
+        vendorCaptchaError = ""
     }
 
     fun loadRegistrationConfig() {
@@ -85,8 +152,12 @@ class PublicAuthController(
         val normalizedPurpose = purpose.trim()
         val validationError = when {
             !trimmedEmail.matches(EMAIL_PATTERN) -> "请输入正确的邮箱地址"
+
             normalizedPurpose !in PURPOSES -> "邮箱验证码用途不正确"
-            submittedCaptchaId.isBlank() || captchaCode.isBlank() -> "请输入图片验证码"
+
+            submittedCaptchaId.isBlank() || captchaCode.isBlank() ->
+                if (isGeetestCaptcha) "请先完成安全验证" else "请输入图片验证码"
+
             else -> null
         }
         if (validationError != null) {
@@ -217,8 +288,8 @@ class PublicAuthController(
     fun reset() {
         clearFlowState()
         captchaTasks.cancel()
-        captchaId = ""
-        captchaImageBase64 = ""
+        vendorVerifyTasks.cancel()
+        clearCaptchaState()
     }
 
     fun close() {
@@ -226,14 +297,16 @@ class PublicAuthController(
         closed = true
         operationTasks.close()
         captchaTasks.close()
+        vendorVerifyTasks.close()
         registrationConfigTasks.close()
         error = ""
         passwordResetComplete = false
-        captchaId = ""
-        captchaImageBase64 = ""
+        clearCaptchaState()
     }
 
     private companion object {
+        const val DEFAULT_CAPTCHA_EXPIRES_SECONDS = 300
+        const val DEFAULT_VENDOR_PROOF_EXPIRES_SECONDS = 120
         val PURPOSES = setOf("register", "reset_password", "change_email")
         val USERNAME_PATTERN = Regex("^[a-zA-Z0-9_]{3,20}$")
         val CALLSIGN_PATTERN = Regex("^[A-Za-z][A-Za-z0-9]{2,9}$")

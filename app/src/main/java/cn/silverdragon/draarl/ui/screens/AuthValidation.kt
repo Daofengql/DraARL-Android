@@ -25,10 +25,10 @@ internal object RegistrationValidation {
 }
 
 internal object PasswordResetValidation {
-    fun emailStep(email: String, captcha: String): String? = when {
+    fun emailStep(email: String, captcha: String, isGeetest: Boolean = false): String? = when {
         email.isBlank() -> "请输入邮箱"
         !email.matches(EMAIL_PATTERN) -> "邮箱格式不正确"
-        captcha.isBlank() -> "请输入图片验证码"
+        captcha.isBlank() -> if (isGeetest) "请先完成安全验证" else "请输入图片验证码"
         else -> null
     }
 }

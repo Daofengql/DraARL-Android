@@ -38,7 +38,22 @@ data class Session(
     val user: User
 )
 
-data class CaptchaChallenge(val id: String, val imageBase64: String, val expiresInSeconds: Int)
+data class CaptchaChallenge(
+    val id: String,
+    val imageBase64: String,
+    val expiresInSeconds: Int,
+    val provider: String = PROVIDER_SYSTEM,
+    val geetestCaptchaId: String = ""
+) {
+    val isGeetest: Boolean get() = provider == PROVIDER_GEETEST
+
+    companion object {
+        const val PROVIDER_SYSTEM = "system"
+        const val PROVIDER_GEETEST = "geetest"
+    }
+}
+
+data class VendorCaptchaResult(val captchaId: String, val captchaCode: String, val expiresInSeconds: Int)
 
 data class EmailCodeSession(val sessionId: String, val expiresInSeconds: Int)
 

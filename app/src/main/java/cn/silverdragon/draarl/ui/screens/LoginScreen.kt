@@ -168,14 +168,15 @@ private fun LoginForm(
         imeAction = ImeAction.Next
     )
     Spacer(Modifier.height(12.dp))
-    CaptchaRow(
+    AuthCaptchaField(
+        controller = controller,
+        captchaBitmap = captchaBitmap,
         value = captchaCode,
         onValueChange = { captchaCode = it },
-        captchaBitmap = captchaBitmap,
-        loading = controller.publicAuth.captchaLoading,
-        enabled = !sessionState.loginBusy,
-        onRefresh = controller.publicAuth::loadCaptcha,
-        keyboardActions = KeyboardActions(onDone = { submit() })
+        options = AuthCaptchaFieldOptions(
+            enabled = !sessionState.loginBusy,
+            keyboardActions = KeyboardActions(onDone = { submit() })
+        )
     )
     if (sessionState.loginError.isNotBlank()) AuthErrorNotice(sessionState.loginError)
     Spacer(Modifier.height(20.dp))
