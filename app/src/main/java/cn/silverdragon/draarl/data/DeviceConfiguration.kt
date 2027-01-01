@@ -6,6 +6,7 @@ const val MODEL_BOX_V1_RF = 1
 const val MODEL_BOX_V1_EX = 2
 const val MODEL_BOX32_ANA = 3
 const val MODEL_BOX32_ANA_E = 4
+const val MODEL_NET_RADIO = 5
 
 const val OLED_BRIGHTNESS_MIN = 10
 const val OLED_BRIGHTNESS_MAX = 100
@@ -41,7 +42,7 @@ fun supportsBoardIoPolarityConfig(model: Int): Boolean = model == MODEL_BOX_V1_E
 
 fun supportsBox32DeviceConfig(model: Int): Boolean = model == MODEL_BOX32_ANA || model == MODEL_BOX32_ANA_E
 
-fun supportsRemoteDeviceConfig(model: Int): Boolean = supportsAudioConfig(model)
+fun supportsRemoteDeviceConfig(model: Int): Boolean = supportsAudioConfig(model) || supportsNetRadioDeviceConfig(model)
 
 fun deviceConfigKeys(model: Int): Set<String> {
     val audio = setOf("adc_gain_db", "adc_volume", "dac_volume")
@@ -60,11 +61,21 @@ fun deviceConfigKeys(model: Int): Set<String> {
     )
     val boardIo = setOf("sql_active_high", "ptt_active_high")
     val box32 = setOf("oled_brightness", "oled_sleep_s", "ble_enabled", "ble_key")
+    val netRadio = setOf(
+        "dac_volume",
+        "ptt_toggle_mode",
+        "vol_down_as_ptt",
+        "speakerphone",
+        "roger_beep",
+        "tts_enabled",
+        "tot_seconds"
+    )
     return when (model) {
         MODEL_BOX_V1_RF -> audio + radio
         MODEL_BOX_V1_EX -> audio + boardIo
         MODEL_BOX32_ANA -> audio + radio + box32
         MODEL_BOX32_ANA_E -> audio + box32
+        MODEL_NET_RADIO -> netRadio
         else -> emptySet()
     }
 }

@@ -77,16 +77,20 @@ import cn.silverdragon.draarl.data.Device
 import cn.silverdragon.draarl.data.DeviceBindPreview
 import cn.silverdragon.draarl.data.DeviceBindResult
 import cn.silverdragon.draarl.data.Group
+import cn.silverdragon.draarl.data.NetRadioConfigValues
 import cn.silverdragon.draarl.data.ReplaceableDevice
 import cn.silverdragon.draarl.data.deviceModelName
 import cn.silverdragon.draarl.data.normalizeBleKey
 import cn.silverdragon.draarl.data.normalizeOledBrightness
 import cn.silverdragon.draarl.data.normalizeOledSleepSeconds
+import cn.silverdragon.draarl.data.normalizeTotSeconds
 import cn.silverdragon.draarl.data.supportsAudioConfig
 import cn.silverdragon.draarl.data.supportsBoardIoPolarityConfig
 import cn.silverdragon.draarl.data.supportsBox32DeviceConfig
 import cn.silverdragon.draarl.data.supportsFrequencyConfig
+import cn.silverdragon.draarl.data.supportsNetRadioDeviceConfig
 import cn.silverdragon.draarl.data.supportsRemoteDeviceConfig
+import cn.silverdragon.draarl.data.supportsSelfSwitchControl
 import cn.silverdragon.draarl.ui.components.CommandIconButton
 import cn.silverdragon.draarl.ui.components.CommandStyle
 import cn.silverdragon.draarl.ui.components.DraarlAction
@@ -123,6 +127,8 @@ internal sealed interface DevicesContentAction {
 
     data object BindDevice : DevicesContentAction
 
+    data object ScanQr : DevicesContentAction
+
     data object OpenPassword : DevicesContentAction
 }
 
@@ -132,10 +138,24 @@ fun DevicesScreen(controller: AppController) {
     var showDefaultGroup by remember { mutableStateOf(false) }
     var showPassword by remember { mutableStateOf(false) }
     var showBind by remember { mutableStateOf(false) }
+    var bindInitialCode by remember { mutableStateOf("") }
     var renameTarget by remember { mutableStateOf<Device?>(null) }
     var groupTarget by remember { mutableStateOf<Device?>(null) }
     var configTarget by remember { mutableStateOf<Device?>(null) }
     var deleteTarget by remember { mutableStateOf<Device?>(null) }
+
+    val openScan = rememberQrScannerHost(controller) { code ->
+        controller.deviceManagement.resetBinding()
+        bindInitialCode = code
+        showBind = true
+    }
+
+    LaunchedEffect(controller.pendingBindCode) {
+        val scanned = controller.consumePendingBindCode() ?: return@LaunchedEffect
+        controller.deviceManagement.resetBinding()
+        bindInitialCode = scanned
+        showBind = true
+    }
 
     val devices = controller.devices
     val groups = controller.groups
@@ -157,8 +177,11 @@ fun DevicesScreen(controller: AppController) {
 
                 DevicesContentAction.BindDevice -> {
                     controller.deviceManagement.resetBinding()
+                    bindInitialCode = ""
                     showBind = true
                 }
+
+                DevicesContentAction.ScanQr -> openScan()
 
                 DevicesContentAction.OpenPassword -> {
                     controller.deviceManagement.loadPassword()
@@ -174,16 +197,19 @@ fun DevicesScreen(controller: AppController) {
             device = device,
             groupName = groupNames[device.groupId].orEmpty(),
             busy = controller.deviceManagement.busy,
-            onClose = { detailDeviceId = null },
-            onRename = { renameTarget = device },
-            onSwitchGroup = { groupTarget = device },
-            onConfig = {
-                configTarget = device
-                controller.deviceManagement.loadConfig(device.id)
-            },
-            onSendChanged = { controller.deviceManagement.updateDevice(device, disableSend = it) },
-            onReceiveChanged = { controller.deviceManagement.updateDevice(device, disableReceive = it) },
-            onDelete = { deleteTarget = device }
+            callbacks = DeviceDetailCallbacks(
+                onClose = { detailDeviceId = null },
+                onRename = { renameTarget = device },
+                onSwitchGroup = { groupTarget = device },
+                onConfig = {
+                    configTarget = device
+                    controller.deviceManagement.loadConfig(device.id)
+                },
+                onSendChanged = { controller.deviceManagement.updateDevice(device, disableSend = it) },
+                onReceiveChanged = { controller.deviceManagement.updateDevice(device, disableReceive = it) },
+                onSelfSwitchChanged = { controller.deviceManagement.updateSelfSwitch(device, it) },
+                onDelete = { deleteTarget = device }
+            )
         )
     }
 
@@ -254,10 +280,16 @@ fun DevicesScreen(controller: AppController) {
     }
 
     if (showBind) {
-        DynamicBindDialog(controller, onClose = {
-            showBind = false
-            controller.deviceManagement.resetBinding()
-        })
+        DynamicBindDialog(
+            controller = controller,
+            initialCode = bindInitialCode,
+            onScanQr = openScan,
+            onClose = {
+                showBind = false
+                bindInitialCode = ""
+                controller.deviceManagement.resetBinding()
+            }
+        )
     }
 }
 
@@ -291,9 +323,14 @@ internal fun DevicesContent(
                 modifier = Modifier.weight(1f)
             )
             CommandIconButton(
+                onClick = { onAction(DevicesContentAction.ScanQr) },
+                contentDescription = "扫一扫",
+                icon = Icons.Default.QrCodeScanner
+            )
+            CommandIconButton(
                 onClick = { onAction(DevicesContentAction.BindDevice) },
                 contentDescription = "动态码绑定",
-                icon = Icons.Default.QrCodeScanner
+                icon = Icons.Default.Link
             )
             CommandIconButton(
                 onClick = { onAction(DevicesContentAction.OpenPassword) },
@@ -448,20 +485,20 @@ private fun DeviceAvatar(device: Device, size: Int = 48) {
     }
 }
 
+private data class DeviceDetailCallbacks(
+    val onClose: () -> Unit,
+    val onRename: () -> Unit,
+    val onSwitchGroup: () -> Unit,
+    val onConfig: () -> Unit,
+    val onSendChanged: (Boolean) -> Unit,
+    val onReceiveChanged: (Boolean) -> Unit,
+    val onSelfSwitchChanged: (Boolean) -> Unit,
+    val onDelete: () -> Unit
+)
+
 @Composable
-private fun DeviceDetailDialog(
-    device: Device,
-    groupName: String,
-    busy: Boolean,
-    onClose: () -> Unit,
-    onRename: () -> Unit,
-    onSwitchGroup: () -> Unit,
-    onConfig: () -> Unit,
-    onSendChanged: (Boolean) -> Unit,
-    onReceiveChanged: (Boolean) -> Unit,
-    onDelete: () -> Unit
-) {
-    FullDeviceDialog(onClose) {
+private fun DeviceDetailDialog(device: Device, groupName: String, busy: Boolean, callbacks: DeviceDetailCallbacks) {
+    FullDeviceDialog(callbacks.onClose) {
         Scaffold(
             topBar = {
                 Row(
@@ -471,7 +508,7 @@ private fun DeviceDetailDialog(
                     DraarlIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         label = "返回",
-                        onClick = onClose
+                        onClick = callbacks.onClose
                     )
                     Text("设备资料", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
@@ -503,37 +540,58 @@ private fun DeviceDetailDialog(
                 if (device.note.isNotBlank()) DeviceValueRow("备注", device.note)
 
                 HorizontalDivider(Modifier.padding(top = 10.dp))
-                DeviceActionRow(Icons.Default.Settings, "修改设备名称", "设置便于识别的名称", onRename)
-                DeviceActionRow(
-                    Icons.Default.Router,
-                    "切换群组",
-                    "当前：${groupName.ifBlank { device.groupId.toString() }}",
-                    onSwitchGroup
-                )
-                if (supportsRemoteDeviceConfig(device.model)) {
-                    val configDetail = when {
-                        supportsBox32DeviceConfig(device.model) && supportsFrequencyConfig(device.model) ->
-                            "频率、音频、屏幕与蓝牙 PTT"
-
-                        supportsBox32DeviceConfig(device.model) ->
-                            "音频、屏幕与蓝牙 PTT"
-
-                        supportsBoardIoPolarityConfig(device.model) ->
-                            "音频与外接接口极性"
-
-                        else ->
-                            "频率、功率、静噪与音频"
-                    }
-                    DeviceActionRow(Icons.Default.Settings, "参数配置", configDetail, onConfig)
-                }
-                DeviceSwitchRow("禁止发送", "阻止此设备向群组发送", device.disableSend, busy, onSendChanged)
-                DeviceSwitchRow("禁止接收", "阻止此设备接收群组消息", device.disableReceive, busy, onReceiveChanged)
-                TextButton(onClick = onDelete, enabled = !busy, modifier = Modifier.padding(vertical = 18.dp)) {
-                    Icon(Icons.Default.Delete, contentDescription = null)
-                    Text(" 删除设备")
-                }
+                DeviceDetailActions(device, groupName, busy, callbacks)
             }
         }
+    }
+}
+
+@Composable
+private fun DeviceDetailActions(device: Device, groupName: String, busy: Boolean, callbacks: DeviceDetailCallbacks) {
+    DeviceActionRow(Icons.Default.Settings, "修改设备名称", "设置便于识别的名称", callbacks.onRename)
+    DeviceActionRow(
+        Icons.Default.Router,
+        "切换群组",
+        "当前：${groupName.ifBlank { device.groupId.toString() }}",
+        callbacks.onSwitchGroup
+    )
+    if (supportsRemoteDeviceConfig(device.model)) {
+        val configDetail = when {
+            supportsBox32DeviceConfig(device.model) && supportsFrequencyConfig(device.model) ->
+                "频率、音频、屏幕与蓝牙 PTT"
+
+            supportsBox32DeviceConfig(device.model) ->
+                "音频、屏幕与蓝牙 PTT"
+
+            supportsBoardIoPolarityConfig(device.model) ->
+                "音频与外接接口极性"
+
+            supportsNetRadioDeviceConfig(device.model) ->
+                "音量、按键与播报设置"
+
+            else ->
+                "频率、功率、静噪与音频"
+        }
+        DeviceActionRow(Icons.Default.Settings, "参数配置", configDetail, callbacks.onConfig)
+    }
+    DeviceSwitchRow("禁止发送", "阻止此设备向群组发送", device.disableSend, busy, callbacks.onSendChanged)
+    DeviceSwitchRow("禁止接收", "阻止此设备接收群组消息", device.disableReceive, busy, callbacks.onReceiveChanged)
+    if (supportsSelfSwitchControl(device.model)) {
+        DeviceSwitchRow(
+            "禁止主动切组",
+            "阻止此设备自行切换所在群组",
+            device.disableSelfSwitch,
+            busy,
+            callbacks.onSelfSwitchChanged
+        )
+    }
+    TextButton(
+        onClick = callbacks.onDelete,
+        enabled = !busy,
+        modifier = Modifier.padding(vertical = 18.dp)
+    ) {
+        Icon(Icons.Default.Delete, contentDescription = null)
+        Text(" 删除设备")
     }
 }
 
@@ -667,7 +725,9 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
     val radio = supportsFrequencyConfig(model)
     val boardIo = supportsBoardIoPolarityConfig(model)
     val box32 = supportsBox32DeviceConfig(model)
+    val netRadio = supportsNetRadioDeviceConfig(model)
     val audio = supportsAudioConfig(model)
+    val configurable = audio || netRadio
     val configReady =
         controller.deviceManagement.configDeviceId == device.id && controller.deviceManagement.configLoaded
     var txFreq by remember(device.id) { mutableStateOf("") }
@@ -682,6 +742,7 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
     var sqlActiveHigh by remember(device.id) { mutableStateOf(false) }
     var pttActiveHigh by remember(device.id) { mutableStateOf(false) }
     var box32Config by remember(device.id) { mutableStateOf(Box32ConfigValues()) }
+    var netRadioConfig by remember(device.id) { mutableStateOf(NetRadioConfigValues()) }
 
     LaunchedEffect(controller.deviceManagement.config, controller.deviceManagement.configDeviceId) {
         if (
@@ -707,6 +768,14 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
             oledSleepSeconds = normalizeOledSleepSeconds(config["oled_sleep_s"]?.toIntOrNull()),
             bleEnabled = config["ble_enabled"] == "1",
             bleKey = normalizeBleKey(config["ble_key"]?.toIntOrNull())
+        )
+        netRadioConfig = NetRadioConfigValues(
+            pttToggleMode = config["ptt_toggle_mode"] == "1",
+            volDownAsPtt = config["vol_down_as_ptt"] == "1",
+            speakerphone = config["speakerphone"]?.let { it != "0" } ?: true,
+            rogerBeep = config["roger_beep"]?.let { it != "0" } ?: true,
+            ttsEnabled = config["tts_enabled"]?.let { it != "0" } ?: true,
+            totSeconds = normalizeTotSeconds(config["tot_seconds"]?.toIntOrNull())
         )
     }
 
@@ -746,7 +815,7 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
                     }
                 }
                 Text(deviceModelName(model), style = MaterialTheme.typography.bodySmall)
-                if (!audio) {
+                if (!configurable) {
                     Text("此型号暂不支持远程参数配置。")
                 }
                 if (!configReady && !controller.deviceManagement.busy) {
@@ -785,10 +854,16 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
                     }
                 }
                 HorizontalDivider()
-                Text("音频与接口", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (netRadio) "播放音量" else "音频与接口",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
                 if (audio) {
                     ValueSlider("ADC 增益 dB", adcGain, 0f..24f, 7) { adcGain = it }
                     ValueSlider("输入音量", adcVolume, 0f..100f, 19) { adcVolume = it }
+                }
+                if (configurable) {
                     ValueSlider("输出音量", dacVolume, 0f..100f, 19) { dacVolume = it }
                 }
                 if (boardIo) {
@@ -798,33 +873,46 @@ private fun DeviceConfigDialog(controller: AppController, device: Device, onClos
                 if (box32) {
                     Box32DeviceConfigSection(box32Config) { box32Config = it }
                 }
+                if (netRadio) {
+                    NetRadioDeviceConfigSection(netRadioConfig) { netRadioConfig = it }
+                }
                 Button(
                     onClick = {
                         val updated = controller.deviceManagement.config.toMutableMap().apply {
-                            if (radio) {
-                                put("tx_freq", mhzToHz(txFreq))
-                                put("rx_freq", mhzToHz(if (sameFrequency) txFreq else rxFreq))
-                                put("sql_level", squelch.toInt().toString())
-                                put("power_level", if (highPower) "3" else "1")
-                                put("tx_bandwidth", if (wideBandwidth) "2" else "1")
-                            }
-                            put("adc_gain_db", adcGain.toInt().toString())
-                            put("adc_volume", adcVolume.toInt().toString())
-                            put("dac_volume", dacVolume.toInt().toString())
-                            if (boardIo) {
-                                put("sql_active_high", if (sqlActiveHigh) "1" else "0")
-                                put("ptt_active_high", if (pttActiveHigh) "1" else "0")
-                            }
-                            if (box32) {
-                                put("oled_brightness", box32Config.oledBrightness.toString())
-                                put("oled_sleep_s", box32Config.oledSleepSeconds.toString())
-                                put("ble_enabled", if (box32Config.bleEnabled) "1" else "0")
-                                put("ble_key", box32Config.bleKey.toString())
+                            if (netRadio) {
+                                put("dac_volume", dacVolume.toInt().toString())
+                                put("ptt_toggle_mode", if (netRadioConfig.pttToggleMode) "1" else "0")
+                                put("vol_down_as_ptt", if (netRadioConfig.volDownAsPtt) "1" else "0")
+                                put("speakerphone", if (netRadioConfig.speakerphone) "1" else "0")
+                                put("roger_beep", if (netRadioConfig.rogerBeep) "1" else "0")
+                                put("tts_enabled", if (netRadioConfig.ttsEnabled) "1" else "0")
+                                put("tot_seconds", netRadioConfig.totSeconds.toString())
+                            } else {
+                                if (radio) {
+                                    put("tx_freq", mhzToHz(txFreq))
+                                    put("rx_freq", mhzToHz(if (sameFrequency) txFreq else rxFreq))
+                                    put("sql_level", squelch.toInt().toString())
+                                    put("power_level", if (highPower) "3" else "1")
+                                    put("tx_bandwidth", if (wideBandwidth) "2" else "1")
+                                }
+                                put("adc_gain_db", adcGain.toInt().toString())
+                                put("adc_volume", adcVolume.toInt().toString())
+                                put("dac_volume", dacVolume.toInt().toString())
+                                if (boardIo) {
+                                    put("sql_active_high", if (sqlActiveHigh) "1" else "0")
+                                    put("ptt_active_high", if (pttActiveHigh) "1" else "0")
+                                }
+                                if (box32) {
+                                    put("oled_brightness", box32Config.oledBrightness.toString())
+                                    put("oled_sleep_s", box32Config.oledSleepSeconds.toString())
+                                    put("ble_enabled", if (box32Config.bleEnabled) "1" else "0")
+                                    put("ble_key", box32Config.bleKey.toString())
+                                }
                             }
                         }
                         controller.deviceManagement.saveConfig(device, updated, onClose)
                     },
-                    enabled = configReady && !controller.deviceManagement.busy && audio &&
+                    enabled = configReady && !controller.deviceManagement.busy && configurable &&
                         (!radio || (txFreq.isNotBlank() && (sameFrequency || rxFreq.isNotBlank()))),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 ) {
@@ -929,14 +1017,28 @@ private fun DevicePasswordDialog(controller: AppController, onClose: () -> Unit)
 }
 
 @Composable
-private fun DynamicBindDialog(controller: AppController, onClose: () -> Unit) {
-    var code by remember { mutableStateOf("") }
+private fun DynamicBindDialog(
+    controller: AppController,
+    initialCode: String = "",
+    onScanQr: () -> Unit,
+    onClose: () -> Unit
+) {
+    var code by remember(initialCode) { mutableStateOf(initialCode.filter(Char::isDigit).take(6)) }
     var ssid by remember { mutableStateOf("") }
     var replacement by remember { mutableStateOf<ReplaceableDevice?>(null) }
     val context = LocalContext.current
-    val preview = controller.deviceManagement.bindPreview
-    val result = controller.deviceManagement.bindResult
-    val retrySeconds = controller.deviceManagement.bindingRetrySeconds
+    val dm = controller.deviceManagement
+    val preview = dm.bindPreview
+    val result = dm.bindResult
+    val retrySeconds = dm.bindingRetrySeconds
+
+    LaunchedEffect(initialCode) {
+        val clean = initialCode.filter(Char::isDigit).take(6)
+        val readyToLookup = preview == null && result == null && retrySeconds == 0
+        if (clean.length == 6 && readyToLookup) {
+            dm.lookupBindCode(clean)
+        }
+    }
 
     LaunchedEffect(preview) {
         if (preview != null) {
@@ -946,33 +1048,24 @@ private fun DynamicBindDialog(controller: AppController, onClose: () -> Unit) {
         }
     }
 
+    val confirmAction = resolveBindConfirmAction(
+        state = BindConfirmState(
+            code = code,
+            ssid = ssid,
+            hasReplacement = replacement != null,
+            hasPreview = preview != null,
+            hasResult = result != null,
+            enabled = !dm.busy && retrySeconds == 0
+        ),
+        onSubmit = { dm.submitBinding(ssid.toIntOrNull(), replacement?.deviceId) },
+        onLookup = { dm.lookupBindCode(code) }
+    )
+
     DraarlDialog(
         title = "动态码绑定",
         onDismissRequest = onClose,
         dismissAction = DraarlAction(if (result == null) "取消" else "完成", onClose),
-        confirmAction = when {
-            result != null -> null
-
-            preview != null -> DraarlAction(
-                label = "提交配置",
-                onClick = {
-                    controller.deviceManagement.submitBinding(
-                        ssid.toIntOrNull(),
-                        replacement?.deviceId
-                    )
-                },
-                enabled = !controller.deviceManagement.busy && retrySeconds == 0 &&
-                    (ssid.isNotBlank() || replacement != null),
-                style = CommandStyle.PRIMARY
-            )
-
-            else -> DraarlAction(
-                label = "下一步",
-                onClick = { controller.deviceManagement.lookupBindCode(code) },
-                enabled = !controller.deviceManagement.busy && retrySeconds == 0 && code.length == 6,
-                style = CommandStyle.PRIMARY
-            )
-        }
+        confirmAction = confirmAction
     ) {
         Column(
             modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState()),
@@ -1000,19 +1093,63 @@ private fun DynamicBindDialog(controller: AppController, onClose: () -> Unit) {
                     }
                 )
 
-                else -> {
-                    Text("输入设备屏幕或串口显示的 6 位动态码。", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedTextField(
-                        code,
-                        { code = it.filter(Char::isDigit).take(6) },
-                        label = { Text("6 位动态码") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                else -> BindCodeInputSection(
+                    code = code,
+                    busy = dm.busy,
+                    onCodeChange = { code = it.filter(Char::isDigit).take(6) },
+                    onScanQr = onScanQr
+                )
             }
         }
+    }
+}
+
+private data class BindConfirmState(
+    val code: String,
+    val ssid: String,
+    val hasReplacement: Boolean,
+    val hasPreview: Boolean,
+    val hasResult: Boolean,
+    val enabled: Boolean
+)
+
+private fun resolveBindConfirmAction(
+    state: BindConfirmState,
+    onSubmit: () -> Unit,
+    onLookup: () -> Unit
+): DraarlAction? = when {
+    state.hasResult -> null
+
+    state.hasPreview -> DraarlAction(
+        label = "提交配置",
+        onClick = onSubmit,
+        enabled = state.enabled && (state.ssid.isNotBlank() || state.hasReplacement),
+        style = CommandStyle.PRIMARY
+    )
+
+    else -> DraarlAction(
+        label = "下一步",
+        onClick = onLookup,
+        enabled = state.enabled && state.code.length == 6,
+        style = CommandStyle.PRIMARY
+    )
+}
+
+@Composable
+private fun BindCodeInputSection(code: String, busy: Boolean, onCodeChange: (String) -> Unit, onScanQr: () -> Unit) {
+    Text("输入设备屏幕或串口显示的 6 位动态码，或扫描设备二维码。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    OutlinedTextField(
+        code,
+        onCodeChange,
+        label = { Text("6 位动态码") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    OutlinedButton(onClick = onScanQr, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Icon(Icons.Default.QrCodeScanner, contentDescription = null)
+        Spacer(Modifier.width(6.dp))
+        Text("扫码填入")
     }
 }
 

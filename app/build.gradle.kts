@@ -198,6 +198,7 @@ dependencies {
     implementation(libs.concentus)
     implementation(libs.amap.map)
     implementation(libs.amap.search)
+    implementation(libs.zxing.android.embedded)
     baselineProfile(project(":baselineprofile"))
     testImplementation(libs.junit)
     testImplementation(libs.json)

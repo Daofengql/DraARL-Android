@@ -83,6 +83,14 @@ class DeviceManagementController(
         }
     )
 
+    fun updateSelfSwitch(device: Device, disableSelfSwitch: Boolean) = launch(
+        operation = { api.updateDevice(device.id, disableSelfSwitch = disableSelfSwitch) },
+        onSuccess = {
+            showNotice("设备设置已保存")
+            refreshAll()
+        }
+    )
+
     fun switchGroup(device: Device, group: Group, password: String = "", onSuccess: () -> Unit = {}) {
         if (device.groupId == group.id) {
             onSuccess()

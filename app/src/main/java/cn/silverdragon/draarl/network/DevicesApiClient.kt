@@ -51,11 +51,18 @@ private class DeviceManagementApiClient(private val requester: ApiJsonRequester)
         ).groupId
     }
 
-    override fun updateDevice(deviceId: Int, name: String?, disableSend: Boolean?, disableReceive: Boolean?): Device {
+    override fun updateDevice(
+        deviceId: Int,
+        name: String?,
+        disableSend: Boolean?,
+        disableReceive: Boolean?,
+        disableSelfSwitch: Boolean?
+    ): Device {
         val body = JSONObject().apply {
             name?.let { put("name", it) }
             disableSend?.let { put("disable_send", it) }
             disableReceive?.let { put("disable_recv", it) }
+            disableSelfSwitch?.let { put("disable_self_switch", it) }
         }
         return requester.executeMapped(
             "PUT",

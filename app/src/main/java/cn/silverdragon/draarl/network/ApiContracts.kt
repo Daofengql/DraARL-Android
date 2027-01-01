@@ -110,7 +110,8 @@ interface DeviceManagementApi {
         deviceId: Int,
         name: String? = null,
         disableSend: Boolean? = null,
-        disableReceive: Boolean? = null
+        disableReceive: Boolean? = null,
+        disableSelfSwitch: Boolean? = null
     ): Device
 
     fun deleteDevice(deviceId: Int)

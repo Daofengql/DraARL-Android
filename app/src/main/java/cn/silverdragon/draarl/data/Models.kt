@@ -73,6 +73,7 @@ data class Device(
     val enabled: Boolean,
     val disableSend: Boolean = false,
     val disableReceive: Boolean = false,
+    val disableSelfSwitch: Boolean = false,
     val qth: String = "",
     val note: String = "",
     val onlineTime: String = "",
@@ -303,6 +304,7 @@ fun deviceModelName(model: Int): String = when (model) {
     MODEL_BOX_V1_EX -> "BoxV1-EX"
     MODEL_BOX32_ANA -> "Box32-ANA"
     MODEL_BOX32_ANA_E -> "Box32-ANA-E"
+    MODEL_NET_RADIO -> "公网对讲机"
     100 -> "微信小程序"
     101 -> "Android 客户端"
     102 -> "iOS 客户端"

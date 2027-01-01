@@ -40,6 +40,7 @@ import cn.silverdragon.draarl.devices.DeviceManagementController
 import cn.silverdragon.draarl.groups.GroupManagementController
 import cn.silverdragon.draarl.network.ApiClient
 import cn.silverdragon.draarl.network.ApiException
+import cn.silverdragon.draarl.network.QrLoginScanInfo
 import cn.silverdragon.draarl.profile.ProfileController
 import cn.silverdragon.draarl.radio.AudioLevelThrottler
 import cn.silverdragon.draarl.radio.VoiceAudioSharer
@@ -449,6 +450,13 @@ class AppController internal constructor(application: Application, private val i
         private set
     var cwPreviewing by mutableStateOf(false)
         private set
+    var pendingBindCode by mutableStateOf<String?>(null)
+        private set
+    var qrLoginScan by mutableStateOf<QrLoginScanInfo?>(null)
+        private set
+    var qrLoginBusy by mutableStateOf(false)
+        private set
+    private val qrLoginTasks = ControllerTaskRunner(viewModelScope, ioDispatcher) { qrLoginBusy = it }
     private var sharingVoiceMessage = false
 
     private val lifecycleCoordinator = AppControllerLifecycleCoordinator(
@@ -491,7 +499,8 @@ class AppController internal constructor(application: Application, private val i
             AppControllerCloseAction(close = settings::close),
             AppControllerCloseAction(close = aprs::close),
             AppControllerCloseAction(close = messageController::close),
-            AppControllerCloseAction(close = radioSession::close)
+            AppControllerCloseAction(close = radioSession::close),
+            AppControllerCloseAction(close = qrLoginTasks::close)
         )
     )
 
@@ -523,6 +532,58 @@ class AppController internal constructor(application: Application, private val i
 
     fun showNotice(message: String) {
         notice = message
+    }
+
+    fun openBindWithCode(code: String) {
+        if (session.uiState.user?.isApproved != true) {
+            notice = "账号审核通过后才能绑定设备"
+            return
+        }
+        pendingBindCode = code
+        if (page != AppPage.DEVICES) {
+            navigate(AppPage.DEVICES)
+        }
+    }
+
+    fun consumePendingBindCode(): String? {
+        val code = pendingBindCode
+        pendingBindCode = null
+        return code
+    }
+
+    fun scanWebQrLogin(token: String) {
+        if (disposed.get() || !session.uiState.authenticated) return
+        qrLoginTasks.replace(
+            operation = { api.scanQrLogin(token) },
+            onSuccess = { qrLoginScan = it },
+            onFailure = { notice = friendlyError(it) }
+        )
+    }
+
+    fun confirmWebQrLogin() {
+        val current = qrLoginScan ?: return
+        qrLoginTasks.replace(
+            operation = { api.confirmQrLogin(current.token) },
+            onSuccess = {
+                qrLoginScan = null
+                notice = "已确认 Web 控制台登录"
+            },
+            onFailure = {
+                qrLoginScan = null
+                notice = friendlyError(it)
+            }
+        )
+    }
+
+    fun dismissWebQrLogin(reject: Boolean) {
+        val current = qrLoginScan
+        qrLoginScan = null
+        if (!reject || current == null || disposed.get()) return
+        qrLoginTasks.replace(
+            operation = { api.rejectQrLogin(current.token) },
+            onSuccess = {},
+            onFailure = {}
+        )
     }
 
     fun checkAppUpdate(manual: Boolean = true) = appUpdateController.check(manual)
@@ -1014,6 +1075,9 @@ class AppController internal constructor(application: Application, private val i
         transmitLevel = 0f
         cwTransmitting = false
         cwPreviewing = false
+        pendingBindCode = null
+        qrLoginScan = null
+        qrLoginBusy = false
         if (appUpdateControllerDelegate.isInitialized()) appUpdateController.reset()
         page = AppPage.RADIO
         syncPttOverlay()

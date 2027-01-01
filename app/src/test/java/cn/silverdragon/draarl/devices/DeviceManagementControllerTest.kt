@@ -235,12 +235,14 @@ class DeviceManagementControllerTest {
         assertEquals("BoxV1-EX", deviceModelName(2))
         assertEquals("Box32-ANA", deviceModelName(3))
         assertEquals("Box32-ANA-E", deviceModelName(4))
-        assertEquals("设备 5", deviceModelName(5))
+        assertEquals("公网对讲机", deviceModelName(5))
+        assertEquals("设备 6", deviceModelName(6))
         assertTrue(supportsRemoteDeviceConfig(1))
         assertTrue(supportsRemoteDeviceConfig(2))
         assertTrue(supportsRemoteDeviceConfig(3))
         assertTrue(supportsRemoteDeviceConfig(4))
-        assertFalse(supportsRemoteDeviceConfig(5))
+        assertTrue(supportsRemoteDeviceConfig(5))
+        assertFalse(supportsRemoteDeviceConfig(6))
         assertEquals(50, normalizeOledBrightness(null))
         assertEquals(10, normalizeOledBrightness(0))
         assertEquals(100, normalizeOledBrightness(120))
@@ -364,8 +366,13 @@ private class FakeDevicesApi(
     override fun getDevices(): List<Device> = error("Unexpected devices request")
     override fun getDefaultDeviceGroup(): Int? = null
     override fun setDefaultDeviceGroup(groupId: Int?): Int? = groupId
-    override fun updateDevice(deviceId: Int, name: String?, disableSend: Boolean?, disableReceive: Boolean?): Device =
-        error("Unexpected device update")
+    override fun updateDevice(
+        deviceId: Int,
+        name: String?,
+        disableSend: Boolean?,
+        disableReceive: Boolean?,
+        disableSelfSwitch: Boolean?
+    ): Device = error("Unexpected device update")
     override fun deleteDevice(deviceId: Int) = error("Unexpected device deletion")
     override fun switchDeviceGroup(deviceId: Int, groupId: Int, password: String) = error("Unexpected group switch")
     override fun getDeviceConfig(deviceId: Int): Map<String, String> = configAction(deviceId)

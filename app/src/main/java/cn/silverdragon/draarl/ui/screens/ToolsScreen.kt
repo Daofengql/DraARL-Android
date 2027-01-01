@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MultipleStop
 import androidx.compose.material.icons.filled.NetworkCheck
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.SettingsInputAntenna
 import androidx.compose.material.icons.filled.TableChart
@@ -56,6 +57,7 @@ import cn.silverdragon.draarl.ui.theme.appMotion
 @Composable
 fun ToolsScreen(controller: AppController) {
     val tools = controller.tools
+    val openQrScan = rememberQrScannerHost(controller, onBindCode = controller::openBindWithCode)
     BackHandler(enabled = tools.canGoBack, onBack = tools::back)
     val motion = MaterialTheme.appMotion
     AnimatedContent(
@@ -85,6 +87,7 @@ fun ToolsScreen(controller: AppController) {
                 approved = controller.session.uiState.user?.isApproved == true,
                 error = tools.error,
                 onClearError = tools::clearError,
+                onScanQr = openQrScan,
                 onOpen = { tools.open(it, controller.session.uiState.user) }
             )
 
@@ -131,7 +134,13 @@ private fun toolDestinationDepth(destination: ToolDestination): Int = when (dest
 }
 
 @Composable
-internal fun ToolsHome(approved: Boolean, error: String, onClearError: () -> Unit, onOpen: (ToolDestination) -> Unit) {
+internal fun ToolsHome(
+    approved: Boolean,
+    error: String,
+    onClearError: () -> Unit,
+    onScanQr: () -> Unit = {},
+    onOpen: (ToolDestination) -> Unit
+) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 96.dp),
         modifier = Modifier.fillMaxSize(),
@@ -152,6 +161,15 @@ internal fun ToolsHome(approved: Boolean, error: String, onClearError: () -> Uni
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                 )
+            }
+            if (section.title == "设备与记录") {
+                item(key = "qr-scan-entry") {
+                    ToolTile(
+                        item = ToolEntry("扫一扫", Icons.Default.QrCodeScanner, ToolDestination.HOME),
+                        enabled = true,
+                        onClick = onScanQr
+                    )
+                }
             }
             items(section.entries, key = ToolEntry::destination) { item ->
                 val enabled = !item.requiresApproval || approved
@@ -221,7 +239,7 @@ private val TOOL_SECTIONS = listOf(
             ToolEntry("馈线计算", Icons.Default.Cable, ToolDestination.FEEDLINE),
             ToolEntry("天线长度", Icons.Default.Radio, ToolDestination.ANTENNA_LENGTH),
             ToolEntry("SWR / 回波损耗", Icons.Default.NetworkCheck, ToolDestination.SWR_CALCULATOR),
-            ToolEntry("传播与功率", Icons.Default.WifiTethering, ToolDestination.PROPAGATION),
+            ToolEntry("传播与功率", Icons.Default.WifiTethering, ToolDestination.PROPAGATION)
         )
     ),
     ToolSection(
@@ -229,7 +247,7 @@ private val TOOL_SECTIONS = listOf(
         listOf(
             ToolEntry("频率划分", Icons.Default.TableChart, ToolDestination.FREQUENCY_PLAN),
             ToolEntry("中继频点规划", Icons.Default.SettingsInputAntenna, ToolDestination.REPEATER_PLANNER),
-            ToolEntry("CW 编解码", Icons.AutoMirrored.Filled.ShowChart, ToolDestination.CW_CODEC),
+            ToolEntry("CW 编解码", Icons.AutoMirrored.Filled.ShowChart, ToolDestination.CW_CODEC)
         )
     ),
     ToolSection(

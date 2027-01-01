@@ -35,7 +35,8 @@ class ApiClient private constructor(dependencies: ApiClientDependencies) :
     ProfileApi by dependencies.profile,
     RadioApi by dependencies.radio,
     ToolsApi by dependencies.tools,
-    UpdatesApi by dependencies.updates {
+    UpdatesApi by dependencies.updates,
+    QrLoginApi by dependencies.qrLogin {
     private val sessions = dependencies.sessions
 
     constructor(
@@ -104,6 +105,7 @@ private class ApiClientDependencies(val requests: ApiRequestExecutor, val sessio
     val radio: RadioApi = RadioApiClient(sessions, sessions, users)
     val tools: ToolsApi = ToolsApiClient(sessions)
     val updates: UpdatesApi = UpdatesApiClient(sessions, sessions::currentSession)
+    val qrLogin: QrLoginApi = QrLoginApiClient(sessions)
 }
 
 private fun createApiClientDependencies(

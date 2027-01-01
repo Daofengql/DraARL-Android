@@ -18,6 +18,7 @@ coil = "3.3.0"
 okhttp = "4.12.0"
 amapMap = "10.0.600"
 amapSearch = "9.7.0"
+zxingEmbedded = "4.3.0"
 baselineProfile = "1.5.0-beta01"
 uiautomator = "2.4.0"
 espresso = "3.7.0"
@@ -49,6 +50,7 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
 amap-map = { group = "com.amap.api", name = "3dmap", version.ref = "amapMap" }
 amap-search = { group = "com.amap.api", name = "search", version.ref = "amapSearch" }
+zxing-android-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "baselineProfile" }
 androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso" }
