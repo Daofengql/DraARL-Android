@@ -86,6 +86,7 @@ import cn.silverdragon.draarl.ui.screens.GroupsScreen
 import cn.silverdragon.draarl.ui.screens.LocationMapScreen
 import cn.silverdragon.draarl.ui.screens.LoginScreen
 import cn.silverdragon.draarl.ui.screens.ProfileScreen
+import cn.silverdragon.draarl.ui.screens.QrLoginConfirmDialogHost
 import cn.silverdragon.draarl.ui.screens.RadioPresetsScreen
 import cn.silverdragon.draarl.ui.screens.RadioScreen
 import cn.silverdragon.draarl.ui.screens.SettingsMenuAction
@@ -182,6 +183,7 @@ private fun AuthenticatedApp(controller: AppController) {
     }
 
     AppUpdateHost(controller)
+    QrLoginConfirmDialogHost(controller)
 
     val imeVisible = WindowInsets.isImeVisible
     val showBottomBar = !imeVisible && !radioExtrasExpanded && controller.page !in setOf(
@@ -279,13 +281,13 @@ private fun AuthenticatedApp(controller: AppController) {
                                 towards = direction,
                                 animationSpec = tween(motion.medium, easing = FastOutSlowInEasing)
                             ) + fadeIn(animationSpec = tween(motion.short))
-                        ) togetherWith (
+                            ) togetherWith (
                             slideOutOfContainer(
                                 towards = direction,
                                 animationSpec = tween(motion.medium, easing = FastOutSlowInEasing)
                             ) + fadeOut(animationSpec = tween(motion.short))
-                        )
-                    ).using(
+                            )
+                        ).using(
                         SizeTransform(
                             clip = true,
                             sizeAnimationSpec = { _, _ -> snap() }

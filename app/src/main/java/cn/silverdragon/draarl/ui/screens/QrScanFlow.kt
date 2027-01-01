@@ -29,6 +29,19 @@ internal fun rememberQrScannerHost(controller: AppController, onBindCode: (Strin
         }
     }
 
+    return {
+        launcher.launch(
+            ScanOptions()
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt("对准 Web 登录二维码或设备绑定二维码")
+                .setBeepEnabled(true)
+                .setOrientationLocked(false)
+        )
+    }
+}
+
+@Composable
+internal fun QrLoginConfirmDialogHost(controller: AppController) {
     controller.qrLoginScan?.let { info ->
         DraarlDialog(
             title = "确认登录 Web 控制台",
@@ -69,15 +82,5 @@ internal fun rememberQrScannerHost(controller: AppController, onBindCode: (Strin
                 }
             }
         }
-    }
-
-    return {
-        launcher.launch(
-            ScanOptions()
-                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt("对准 Web 登录二维码或设备绑定二维码")
-                .setBeepEnabled(true)
-                .setOrientationLocked(false)
-        )
     }
 }

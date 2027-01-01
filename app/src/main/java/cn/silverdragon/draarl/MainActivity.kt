@@ -1,5 +1,6 @@
 package cn.silverdragon.draarl
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         controller = ViewModelProvider(this)[AppController::class.java]
+        handleDeepLinkIntent(intent)
         setContent {
             val themeMode by remember { derivedStateOf { controller.settings.uiState.appThemeMode } }
             val darkTheme = themeMode.isDark(isSystemInDarkTheme())
@@ -47,6 +49,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLinkIntent(intent)
+    }
+
     override fun onStart() {
         super.onStart()
         controller.onAppForegroundChanged(true)
@@ -55,5 +63,12 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         controller.onAppForegroundChanged(false)
         super.onStop()
+    }
+
+    private fun handleDeepLinkIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val rawUri = intent.dataString?.takeIf(String::isNotBlank) ?: return
+        intent.data = null
+        controller.handleDeepLink(rawUri)
     }
 }

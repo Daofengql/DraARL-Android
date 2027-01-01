@@ -27,6 +27,7 @@ import cn.silverdragon.draarl.data.DashboardData
 import cn.silverdragon.draarl.data.Device
 import cn.silverdragon.draarl.data.Group
 import cn.silverdragon.draarl.data.OnlineDevice
+import cn.silverdragon.draarl.data.QrPayload
 import cn.silverdragon.draarl.data.RadioConnectionPhase
 import cn.silverdragon.draarl.data.RadioMessage
 import cn.silverdragon.draarl.data.RadioMessageStore
@@ -452,6 +453,7 @@ class AppController internal constructor(application: Application, private val i
         private set
     var pendingBindCode by mutableStateOf<String?>(null)
         private set
+    private var pendingDeepLinkPayload: QrPayload? = null
     var qrLoginScan by mutableStateOf<QrLoginScanInfo?>(null)
         private set
     var qrLoginBusy by mutableStateOf(false)
@@ -551,6 +553,28 @@ class AppController internal constructor(application: Application, private val i
         return code
     }
 
+    fun handleDeepLink(rawUri: String) {
+        val payload = QrPayload.parseDeepLink(rawUri) ?: return
+        if (disposed.get()) return
+        when {
+            session.uiState.authenticated -> dispatchDeepLinkPayload(payload)
+
+            session.uiState.initializing -> pendingDeepLinkPayload = payload
+
+            else -> {
+                pendingDeepLinkPayload = payload
+                session.reportLoginError("请先登录 DraARL 客户端，登录后将继续确认授权")
+            }
+        }
+    }
+
+    private fun dispatchDeepLinkPayload(payload: QrPayload) {
+        when (payload) {
+            is QrPayload.WebLogin -> scanWebQrLogin(payload.token)
+            is QrPayload.DeviceBind -> openBindWithCode(payload.code)
+        }
+    }
+
     fun scanWebQrLogin(token: String) {
         if (disposed.get() || !session.uiState.authenticated) return
         qrLoginTasks.replace(
@@ -566,7 +590,7 @@ class AppController internal constructor(application: Application, private val i
             operation = { api.confirmQrLogin(current.token) },
             onSuccess = {
                 qrLoginScan = null
-                notice = "已确认 Web 控制台登录"
+                notice = "已确认 Web 控制台登录，请返回浏览器查看"
             },
             onFailure = {
                 qrLoginScan = null
@@ -1050,6 +1074,9 @@ class AppController internal constructor(application: Application, private val i
         radioSession.discoverAccessPoints()
         if (settings.uiState.autoCheckAppUpdate) checkAppUpdate(manual = false)
         if (session.user.isApproved) refreshRadioData()
+        val pending = pendingDeepLinkPayload
+        pendingDeepLinkPayload = null
+        pending?.let(::dispatchDeepLinkPayload)
     }
 
     private fun clearSessionResources() {
@@ -1076,6 +1103,7 @@ class AppController internal constructor(application: Application, private val i
         cwTransmitting = false
         cwPreviewing = false
         pendingBindCode = null
+        pendingDeepLinkPayload = null
         qrLoginScan = null
         qrLoginBusy = false
         if (appUpdateControllerDelegate.isInitialized()) appUpdateController.reset()

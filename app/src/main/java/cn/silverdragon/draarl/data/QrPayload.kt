@@ -22,6 +22,12 @@ sealed interface QrPayload {
             }
         }
 
+        fun parseDeepLink(raw: String): QrPayload? {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return null
+            return parseUri(trimmed)
+        }
+
         private fun parseUri(trimmed: String): QrPayload? {
             val uri = runCatching { URI(trimmed) }.getOrNull()
                 ?.takeIf { it.scheme.equals("draarl", ignoreCase = true) }
