@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.BluetoothSearching
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Cable
@@ -34,6 +33,7 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MultipleStop
 import androidx.compose.material.icons.filled.NetworkCheck
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.SettingsInputAntenna
@@ -91,7 +91,11 @@ fun ToolsScreen(controller: AppController) {
                 onOpen = { tools.open(it, controller.session.uiState.user) }
             )
 
-            ToolDestination.BLE -> BleProvisionScreen(tools = tools, onBack = tools::back)
+            ToolDestination.WIFI_PROVISION -> WifiProvisionScreen(
+                provision = tools.wifiProvision,
+                onBack = tools::back,
+                onBindCode = controller::openBindWithCode
+            )
 
             ToolDestination.RELAYS -> RelaySearchScreen(tools = tools, onBack = tools::back)
 
@@ -227,7 +231,7 @@ private val TOOL_SECTIONS = listOf(
     ToolSection(
         "设备与记录",
         listOf(
-            ToolEntry("蓝牙配置", Icons.AutoMirrored.Filled.BluetoothSearching, ToolDestination.BLE),
+            ToolEntry("扫码配网", Icons.Default.QrCode2, ToolDestination.WIFI_PROVISION),
             ToolEntry("中继台查询", Icons.Default.SettingsInputAntenna, ToolDestination.RELAYS),
             ToolEntry("通联日志", Icons.AutoMirrored.Filled.MenuBook, ToolDestination.LOGBOOK, true)
         )

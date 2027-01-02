@@ -19,7 +19,12 @@ import androidx.compose.ui.unit.dp
 import cn.silverdragon.draarl.aprs.AprsConnectionState
 import cn.silverdragon.draarl.aprs.AprsStatus
 import cn.silverdragon.draarl.data.StorageUsage
-import cn.silverdragon.draarl.tools.ble.BleWifiConfig
+import cn.silverdragon.draarl.tools.provision.Box32DeviceStatus
+import cn.silverdragon.draarl.tools.provision.Box32ProvisionTarget
+import cn.silverdragon.draarl.tools.provision.Box32ProvisionUiState
+import cn.silverdragon.draarl.tools.provision.Box32ScanNetwork
+import cn.silverdragon.draarl.tools.provision.Box32WifiProfile
+import cn.silverdragon.draarl.tools.provision.ProvisionConnectionPhase
 import cn.silverdragon.draarl.ui.components.CommandStyle
 import cn.silverdragon.draarl.ui.components.DraarlAction
 import cn.silverdragon.draarl.ui.components.DraarlConfirmation
@@ -33,9 +38,9 @@ import cn.silverdragon.draarl.ui.components.InlineNotice
 import cn.silverdragon.draarl.ui.components.StatusTone
 import cn.silverdragon.draarl.ui.screens.AprsSettingsContent
 import cn.silverdragon.draarl.ui.screens.AprsSettingsContentState
-import cn.silverdragon.draarl.ui.screens.BleDevicePickerDialogPreview
-import cn.silverdragon.draarl.ui.screens.BleWifiForm
 import cn.silverdragon.draarl.ui.screens.StorageSettingsContent
+import cn.silverdragon.draarl.ui.screens.WifiProvisionActions
+import cn.silverdragon.draarl.ui.screens.WifiProvisionContent
 import cn.silverdragon.draarl.ui.theme.DraarlTheme
 import com.android.tools.screenshot.PreviewTest
 
@@ -138,51 +143,89 @@ fun AprsSettingsLightMediumTextBaseline() {
 }
 
 @PreviewTest
-@Preview(
-    name = "BLE Wi-Fi Form Dark Large Text",
-    widthDp = 360,
-    heightDp = 800,
-    fontScale = 1.5f,
-    showBackground = true
-)
+@Preview(name = "Wi-Fi Provision Idle Dark", widthDp = 411, heightDp = 820, showBackground = true)
 @Composable
-fun BleWifiFormDarkLargeTextBaseline() {
+fun WifiProvisionIdleDarkBaseline() {
     DraarlTheme(darkTheme = true) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.padding(top = 16.dp)) {
-                BleWifiForm(
-                    config = BleWifiConfig(
-                        ssid = "DraARL-Portable-Link",
-                        password = "radio-password",
-                        dhcp = true
-                    ),
-                    busy = false,
-                    onChange = {},
-                    onSave = {},
-                    networks = emptyList(),
-                    onScan = {}
-                )
-            }
+            WifiProvisionContent(
+                state = Box32ProvisionUiState(
+                    phase = ProvisionConnectionPhase.MANUAL_JOIN_REQUIRED,
+                    target = Box32ProvisionTarget("DraARL-Box32-A1B2", "88888888", "WPA"),
+                    message = "请确认在系统弹窗中允许连接设备热点，或手动连接后读取设备"
+                ),
+                scanError = "",
+                showAdvanced = false,
+                actions = PreviewProvisionActions
+            )
         }
     }
 }
 
 @PreviewTest
-@Preview(
-    name = "BLE Device Empty Dark Large Text",
-    widthDp = 360,
-    heightDp = 640,
-    fontScale = 1.5f,
-    showBackground = true
-)
+@Preview(name = "Wi-Fi Provision Connected Light", widthDp = 411, heightDp = 1080, showBackground = true)
 @Composable
-fun BleDeviceEmptyDarkLargeTextBaseline() {
-    DraarlTheme(darkTheme = true) {
+fun WifiProvisionConnectedLightBaseline() {
+    DraarlTheme(darkTheme = false) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            BleDevicePickerDialogPreview(scanning = false)
+            WifiProvisionContent(
+                state = Box32ProvisionUiState(
+                    phase = ProvisionConnectionPhase.CONNECTED,
+                    device = Box32DeviceStatus(
+                        model = "Box32-ANA-E",
+                        version = "1.0.0",
+                        mac = "AA:BB:CC:DD:A1:B2",
+                        wifiConnected = true,
+                        wifiSsid = "BG5DRA-Field",
+                        wifiRssi = -56,
+                        link = "wifi",
+                        ip = "192.168.43.28",
+                        setupActive = true,
+                        setupSsid = "DraARL-Box32-A1B2",
+                        profiles = listOf(
+                            Box32WifiProfile("BG5DRA-Field", connected = true, rssi = -56),
+                            Box32WifiProfile("Home-2.4G", connected = false)
+                        ),
+                        wifiEnabled = true,
+                        cellularEnabled = false,
+                        apiUrl = "https://ptt.4l2.cn",
+                        apn = "auto",
+                        bindingCode = "654321"
+                    ),
+                    scannedNetworks = listOf(
+                        Box32ScanNetwork("BG5DRA-Field", -56, secure = true),
+                        Box32ScanNetwork("Camp-MiFi-24G", -63, secure = true),
+                        Box32ScanNetwork("Club-Guest", -74, secure = false)
+                    ),
+                    message = "Box32 已连上 BG5DRA-Field（IP 192.168.43.28），配网热点稍后自动关闭。"
+                ),
+                scanError = "",
+                showAdvanced = false,
+                actions = PreviewProvisionActions
+            )
         }
     }
 }
+
+private val PreviewProvisionActions = WifiProvisionActions(
+    onBack = {},
+    onClearScanError = {},
+    onClearControllerFeedback = {},
+    onScanQr = {},
+    onConnectDirect = {},
+    onOpenSystemWifi = {},
+    onCopyPassword = {},
+    onRefreshStatus = {},
+    onScanNearbyWifi = {},
+    onPickNetwork = {},
+    onManualAddWifi = {},
+    onConnectSaved = {},
+    onDeleteSaved = {},
+    onToggleAdvanced = {},
+    onSaveAdvanced = { _, _, _, _ -> },
+    onDisconnect = {},
+    onBindCode = {}
+)
 
 @PreviewTest
 @Preview(name = "Danger Dialog Light", widthDp = 411, heightDp = 520, showBackground = true)

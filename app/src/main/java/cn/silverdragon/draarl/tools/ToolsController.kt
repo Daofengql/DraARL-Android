@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import cn.silverdragon.draarl.concurrency.ControllerTaskRunner
 import cn.silverdragon.draarl.data.User
 import cn.silverdragon.draarl.network.ToolsApi
-import cn.silverdragon.draarl.tools.ble.BleProvisionController
+import cn.silverdragon.draarl.tools.provision.WifiProvisionController
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
@@ -18,7 +18,7 @@ class ToolsController internal constructor(
     private val cache: ToolCache,
     scope: CoroutineScope,
     ioDispatcher: CoroutineDispatcher,
-    private val bleController: BleProvisionController? = null,
+    private val provisionController: WifiProvisionController? = null,
     private val currentTimeMillis: () -> Long = System::currentTimeMillis
 ) {
     constructor(
@@ -31,12 +31,12 @@ class ToolsController internal constructor(
         cache = ToolCacheStore(context.applicationContext),
         scope = scope,
         ioDispatcher = ioDispatcher,
-        bleController = BleProvisionController(context.applicationContext)
+        provisionController = WifiProvisionController(context.applicationContext, scope, ioDispatcher)
     )
 
     private var closed = false
-    val ble: BleProvisionController
-        get() = checkNotNull(bleController)
+    val wifiProvision: WifiProvisionController
+        get() = checkNotNull(provisionController)
     private val navigation = ToolBackStack()
 
     var destination by mutableStateOf(ToolDestination.HOME)
@@ -62,7 +62,7 @@ class ToolsController internal constructor(
     val error: String
         get() = when (destination) {
             ToolDestination.HOME,
-            ToolDestination.BLE,
+            ToolDestination.WIFI_PROVISION,
             ToolDestination.MAIDENHEAD,
             ToolDestination.CONVERTER,
             ToolDestination.FEEDLINE,
@@ -324,7 +324,7 @@ class ToolsController internal constructor(
     }
 
     fun reset() {
-        bleController?.disconnect()
+        provisionController?.disconnect()
         navigation.reset()
         destination = navigation.current
         relayTasks.cancel()
@@ -347,7 +347,7 @@ class ToolsController internal constructor(
     fun close() {
         if (closed) return
         closed = true
-        bleController?.close()
+        provisionController?.close()
         relayTasks.close()
         relayCacheTasks.close()
         logbookTasks.close()
@@ -383,7 +383,7 @@ class ToolsController internal constructor(
     private fun setError(target: ToolDestination, message: String) {
         when (target) {
             ToolDestination.HOME,
-            ToolDestination.BLE,
+            ToolDestination.WIFI_PROVISION,
             ToolDestination.MAIDENHEAD,
             ToolDestination.CONVERTER,
             ToolDestination.FEEDLINE,

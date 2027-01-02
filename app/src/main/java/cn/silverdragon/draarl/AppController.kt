@@ -70,6 +70,7 @@ import cn.silverdragon.draarl.settings.SecureSettingsStore
 import cn.silverdragon.draarl.settings.SettingsController
 import cn.silverdragon.draarl.settings.SettingsEffects
 import cn.silverdragon.draarl.settings.radioAudioSettings
+import cn.silverdragon.draarl.tools.ToolDestination
 import cn.silverdragon.draarl.tools.ToolsController
 import cn.silverdragon.draarl.update.AppUpdateController
 import cn.silverdragon.draarl.update.AppUpdateEffects
@@ -547,6 +548,12 @@ class AppController internal constructor(application: Application, private val i
         }
     }
 
+    fun openWifiProvision(payload: QrPayload.WifiProvision) {
+        page = AppPage.TOOLS
+        tools.open(ToolDestination.WIFI_PROVISION, session.uiState.user)
+        tools.wifiProvision.startFromQr(payload)
+    }
+
     fun consumePendingBindCode(): String? {
         val code = pendingBindCode
         pendingBindCode = null
@@ -572,6 +579,7 @@ class AppController internal constructor(application: Application, private val i
         when (payload) {
             is QrPayload.WebLogin -> scanWebQrLogin(payload.token)
             is QrPayload.DeviceBind -> openBindWithCode(payload.code)
+            is QrPayload.WifiProvision -> openWifiProvision(payload)
         }
     }
 

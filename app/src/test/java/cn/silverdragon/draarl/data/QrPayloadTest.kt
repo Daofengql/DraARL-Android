@@ -19,12 +19,30 @@ class QrPayloadTest {
     }
 
     @Test
+    fun parsesWifiProvisionQr() {
+        assertEquals(
+            QrPayload.WifiProvision(ssid = "DraARL-Box32-A1B2", password = "88888888", security = "WPA"),
+            QrPayload.parse("WIFI:T:WPA;S:DraARL-Box32-A1B2;P:88888888;;")
+        )
+        assertEquals(
+            QrPayload.WifiProvision(ssid = "My;Net:1\\2", password = "pass;word:1", security = "WPA", hidden = true),
+            QrPayload.parse("wifi:T:wpa;S:My\\;Net\\:1\\\\2;P:pass\\;word\\:1;H:true;;")
+        )
+        assertEquals(
+            QrPayload.WifiProvision(ssid = "OpenBox", password = "", security = "nopass"),
+            QrPayload.parse("WIFI:T:nopass;S:OpenBox;;")
+        )
+    }
+
+    @Test
     fun rejectsInvalidPayloads() {
         assertNull(QrPayload.parse(""))
         assertNull(QrPayload.parse("https://example.com"))
         assertNull(QrPayload.parse("draarl://qr-login?token=short"))
         assertNull(QrPayload.parse("draarl://bind?code=12ab56"))
         assertNull(QrPayload.parse("12345"))
+        assertNull(QrPayload.parse("WIFI:T:WPA;S:;P:88888888;;"))
+        assertNull(QrPayload.parse("WIFI:T:WPA;S:${"a".repeat(33)};P:88888888;;"))
     }
 
     @Test
@@ -39,5 +57,6 @@ class QrPayloadTest {
         assertNull(QrPayload.parseDeepLink("https://example.com"))
         assertNull(QrPayload.parseDeepLink("draarl://unknown?token=$token"))
         assertNull(QrPayload.parseDeepLink("draarl://qr-login?token=short"))
+        assertNull(QrPayload.parseDeepLink("WIFI:T:WPA;S:DraARL-Box32-A1B2;P:88888888;;"))
     }
 }

@@ -109,8 +109,8 @@ android {
         applicationId = "cn.silverdragon.draarl"
         minSdk = 24
         targetSdk = 36
-        versionCode = 17
-        versionName = "2.0.0-alpha10"
+        versionCode = 18
+        versionName = "2.0.0-alpha11"
         manifestPlaceholders["AMAP_API_KEY"] = amapApiKey
         ndk {
             abiFilters += abiPackaging.abis

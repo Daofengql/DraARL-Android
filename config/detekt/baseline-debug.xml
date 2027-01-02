@@ -14,7 +14,6 @@
     <ID>CognitiveComplexMethod:AprsService.kt:AprsService$override fun onStartCommand: Int</ID>
     <ID>CognitiveComplexMethod:AprsSettingsScreen.kt:@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun AprsSettingsScreen</ID>
     <ID>CognitiveComplexMethod:AuthStepIndicator.kt:@Composable internal fun AuthStepIndicator</ID>
-    <ID>CognitiveComplexMethod:BleProvisionScreen.kt:@Composable internal fun BleProvisionScreen</ID>
     <ID>CognitiveComplexMethod:CwToneGenerator.kt:CwToneGenerator$private fun buildSegments: List&lt;Segment&gt;</ID>
     <ID>CognitiveComplexMethod:DevicesScreen.kt:@Composable private fun DeviceConfigDialog</ID>
     <ID>CognitiveComplexMethod:DevicesScreen.kt:@Composable private fun DeviceDetailDialog</ID>
@@ -59,7 +58,6 @@
     <ID>ComplexCondition:AppController.kt:AppController$playingMessageId != null || voiceAutoPlayPendingMessageId != null || radioStatus.transmitting || radioStatus.speaker.isNotBlank()</ID>
     <ID>ComplexCondition:AppController.kt:AppController$voiceAutoPlayEnabled &amp;&amp; !status.transmitting &amp;&amp; status.speaker.isBlank() &amp;&amp; playingMessageId == null &amp;&amp; voiceAutoPlayPendingMessageId == null</ID>
     <ID>ComplexCondition:AppController.kt:AppController$voiceAutoPlayEnabled &amp;&amp; messageId == null &amp;&amp; previousMessageId != null &amp;&amp; voiceAutoPlayPendingMessageId == null</ID>
-    <ID>ComplexCondition:BleProvisioningClient.kt:BleProvisioningClient$closed.get() || expectedGeneration != connectionGeneration.get() || gatt == null || status.phase == BleConnectionPhase.DISCONNECTED</ID>
     <ID>ComplexCondition:DeviceManagementController.kt:DeviceManagementController$replaceDeviceId == null &amp;&amp; (ssid == null || ssid !in 1..254 || ssid in 100..105)</ID>
     <ID>ComplexCondition:LocationMapScreen.kt:value.length &lt;= 12 &amp;&amp; value.all { it.isDigit() || it == '.' || it == '-' }</ID>
     <ID>ComplexCondition:OpusAudioEngine.kt:OpusAudioEngine$released.get() || capture.isCapturing || (audioCacheKey.isBlank() &amp;&amp; audioUrl.isBlank())</ID>
@@ -83,7 +81,6 @@
     <ID>CyclomaticComplexMethod:SystemSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun SystemSettingsScreen</ID>
     <ID>ForbiddenMethodCall:AccessPointSelector.kt:AccessPointSelector$newFixedThreadPool(minOf(points.size, MAX_PARALLEL_PROBES))</ID>
     <ID>ForbiddenMethodCall:AppController.kt:AppController$newFixedThreadPool(4) { runnable -&gt; Thread(runnable, "draarl-app-worker") }</ID>
-    <ID>ForbiddenMethodCall:BleProvisioningClient.kt:BleProvisioningClient$newSingleThreadScheduledExecutor { runnable -&gt; Thread(runnable, "draarl-ble-timeouts") }</ID>
     <ID>ForbiddenMethodCall:OpusAudioEngine.kt:OpusAudioEngine$newSingleThreadExecutor { runnable -&gt; Thread(runnable, "draarl-audio-download") }</ID>
     <ID>ForbiddenMethodCall:OpusPlaybackController.kt:OpusPlaybackController$newSingleThreadExecutor { runnable -&gt; Thread(runnable, "draarl-opus-playback") }</ID>
     <ID>ForbiddenMethodCall:ToolsController.kt:ToolsController$newFixedThreadPool(2) { runnable -&gt; Thread(runnable, "draarl-tools") }</ID>
@@ -98,7 +95,6 @@
     <ID>LongMethod:AprsMapPanel.kt:@Composable internal fun AprsMapPanel</ID>
     <ID>LongMethod:AprsSettingsScreen.kt:@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun AprsSettingsScreen</ID>
     <ID>LongMethod:AvatarCropDialog.kt:@Composable fun AvatarCropDialog</ID>
-    <ID>LongMethod:BleProvisionScreen.kt:@Composable internal fun BleProvisionScreen</ID>
     <ID>LongMethod:DevicesScreen.kt:@Composable fun DevicesScreen</ID>
     <ID>LongMethod:DevicesScreen.kt:@Composable private fun DeviceConfigDialog</ID>
     <ID>LongMethod:DraarlApp.kt:@Composable @OptIn(ExperimentalLayoutApi::class) private fun AuthenticatedApp</ID>
@@ -218,8 +214,6 @@
     <ID>MagicNumber:AvatarCropDialog.kt:0.5f</ID>
     <ID>MagicNumber:AvatarCropDialog.kt:5f</ID>
     <ID>MagicNumber:AvatarCropDialog.kt:90</ID>
-    <ID>MagicNumber:BleProvisionScreen.kt:6</ID>
-    <ID>MagicNumber:BleProvisioningClient.kt:BleProvisioningClient$60_050</ID>
     <ID>MagicNumber:CaptchaInput.kt:8</ID>
     <ID>MagicNumber:CommunicationTrendChart.kt:1_000</ID>
     <ID>MagicNumber:CommunicationTrendChart.kt:3_600_000.0</ID>
@@ -389,8 +383,6 @@
     <ID>MaxLineLength:AprsMapPanel.kt:var avatarMarker by remember(controller.user?.avatarUrl) { mutableStateOf&lt;com.amap.api.maps.model.BitmapDescriptor?&gt;(null) }</ID>
     <ID>MaxLineLength:AprsPacketFormatter.kt:AprsPacketFormatter$return "$call&gt;APDRA1,TCPIP*:!$latitude${config.symbolTable}$longitude${config.symbolCode}$altitude${if (comment.isBlank()) "" else " $comment"}"</ID>
     <ID>MaxLineLength:AprsService.kt:AprsService$val movedMeters = previousPosition?.let { distanceMeters(it, currentPosition) } ?: Float.POSITIVE_INFINITY</ID>
-    <ID>MaxLineLength:BleProvisioningClient.kt:BleProvisioningClient$gatt.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS</ID>
-    <ID>MaxLineLength:BleProvisioningClient.kt:BleProvisioningClient$return statusCharacteristic != null &amp;&amp; authCharacteristic != null &amp;&amp; rpcTxCharacteristic != null &amp;&amp; rpcRxCharacteristic != null</ID>
     <ID>MaxLineLength:CurrentLocationProvider.kt:CurrentLocationProvider$private</ID>
     <ID>MaxLineLength:DevicesScreen.kt:Box(Modifier.fillMaxWidth().height(90.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }</ID>
     <ID>MaxLineLength:DevicesScreen.kt:DeviceActionRow(Icons.Default.Router, "切换群组", "当前：${groupName.ifBlank { device.groupId.toString() }}", onSwitchGroup)</ID>
@@ -520,12 +512,6 @@
     <ID>ReturnCount:AppUpdateManager.kt:internal fun normalizeVersionForSemver: String</ID>
     <ID>ReturnCount:AprsConfigStore.kt:AprsConfigStore$@Synchronized fun load: AprsConfig</ID>
     <ID>ReturnCount:AudioLevelThrottler.kt:AudioLevelThrottler$@Synchronized fun update: Float?</ID>
-    <ID>ReturnCount:BleProvisionProtocol.kt:BleProvisionProtocol$fun parseStatus: BleProvisionStatus?</ID>
-    <ID>ReturnCount:BleProvisionProtocol.kt:BleProvisionProtocol.FrameAssembler$@Synchronized fun append: String?</ID>
-    <ID>ReturnCount:BleProvisioningClient.kt:BleProvisioningClient$private fun handleCharacteristicValue</ID>
-    <ID>ReturnCount:BleProvisioningClient.kt:BleProvisioningClient$private fun waitForAuthentication</ID>
-    <ID>ReturnCount:BleProvisioningClient.kt:BleProvisioningClient$private fun writeNext</ID>
-    <ID>ReturnCount:BleProvisioningClient.kt:BleProvisioningClient.&lt;no name provided&gt;$override fun onServicesDiscovered</ID>
     <ID>ReturnCount:CurrentLocationProvider.kt:CurrentLocationProvider$suspend fun locate: Location</ID>
     <ID>ReturnCount:DraarlProtocol.kt:DraarlProtocol$fun authError: String</ID>
     <ID>ReturnCount:DraarlProtocol.kt:DraarlProtocol$fun decode: DraarlPacket?</ID>
@@ -561,8 +547,6 @@
     <ID>TooGenericExceptionCaught:RadioScreen.kt:error: Throwable</ID>
     <ID>TooGenericExceptionCaught:UdpRadioClient.kt:UdpRadioClient$error: Exception</ID>
     <ID>TooManyFunctions:AppController.kt:AppController : AndroidViewModel</ID>
-    <ID>TooManyFunctions:BleProvisionController.kt:BleProvisionController</ID>
-    <ID>TooManyFunctions:BleProvisioningClient.kt:BleProvisioningClient</ID>
     <ID>TooManyFunctions:DeviceManagementController.kt:DeviceManagementController</ID>
     <ID>TooManyFunctions:DevicesScreen.kt:cn.silverdragon.draarl.ui.screens.DevicesScreen.kt</ID>
     <ID>TooManyFunctions:DraarlProtocol.kt:DraarlProtocol</ID>
@@ -590,10 +574,6 @@
     <ID>UnusedPrivateProperty:AppController.kt:AppController.Companion$private const val ANDROID_CLIENT_SSID = 101</ID>
     <ID>UnusedPrivateProperty:AppUpdateManager.kt:AppUpdateManager$private val context: Context</ID>
     <ID>UnusedPrivateProperty:PttOverlayWindow.kt:PttOverlayWindow$private val onStartPtt: () -&gt; Boolean</ID>
-    <ID>UseCheckOrError:BleProvisioningClient.kt:BleProvisioningClient$throw IllegalStateException("RPC 通道尚未就绪")</ID>
-    <ID>UseCheckOrError:BleProvisioningClient.kt:BleProvisioningClient$throw IllegalStateException("无法启动蓝牙扫描")</ID>
-    <ID>UseCheckOrError:BleProvisioningClient.kt:BleProvisioningClient$throw IllegalStateException("设备尚未连接")</ID>
-    <ID>UseCheckOrError:BleProvisioningClient.kt:BleProvisioningClient$throw IllegalStateException("该设备不支持蓝牙")</ID>
     <ID>UseCheckOrError:UdpRadioClient.kt:UdpRadioClient$throw IllegalStateException("UDP 认证超时")</ID>
     <ID>UseOrEmpty:AppUpdateManager.kt:ParsedSemver.Companion$match.groupValues[4].takeIf(String::isNotBlank)?.split('.') ?: emptyList()</ID>
     <ID>UseOrEmpty:SecureSessionStore.kt:SecureSessionStore$preferences.getString(KEY_ACCESS_POINT, "") ?: ""</ID>

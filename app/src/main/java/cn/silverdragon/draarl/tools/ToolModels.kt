@@ -75,7 +75,7 @@ data class LogbookDraft(
 
 enum class ToolDestination {
     HOME,
-    BLE,
+    WIFI_PROVISION,
     RELAYS,
     LOGBOOK,
     LOGBOOK_EDITOR,

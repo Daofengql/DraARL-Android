@@ -25,6 +25,7 @@ internal fun rememberQrScannerHost(controller: AppController, onBindCode: (Strin
         when (val payload = QrPayload.parse(raw)) {
             is QrPayload.WebLogin -> controller.scanWebQrLogin(payload.token)
             is QrPayload.DeviceBind -> onBindCode(payload.code)
+            is QrPayload.WifiProvision -> controller.openWifiProvision(payload)
             null -> controller.showNotice("无法识别的二维码")
         }
     }
@@ -33,7 +34,7 @@ internal fun rememberQrScannerHost(controller: AppController, onBindCode: (Strin
         launcher.launch(
             ScanOptions()
                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt("对准 Web 登录二维码或设备绑定二维码")
+                .setPrompt("对准设备配网、绑定或 Web 登录二维码")
                 .setBeepEnabled(true)
                 .setOrientationLocked(true)
         )
